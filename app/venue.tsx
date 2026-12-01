@@ -1,9 +1,43 @@
-import {ArrowUpRight} from 'lucide-react';
+import {MapPin} from 'lucide-react';
 import type {WeddingConfig} from './config';
 import VenuePhoto from './venue-photo';
-export default function Venue({config,onConfirm}:{config:WeddingConfig;onConfirm:()=>void}){
- const dinner=config.dinner,pre=config.prewedding;
- const samePlace=!dinner.venue||(dinner.venue.trim().toLocaleLowerCase('es')===config.venue.trim().toLocaleLowerCase('es')&&(!dinner.address||dinner.address===config.address));
- const places=[{label:samePlace?'LA BODA':'LA CEREMONIA',name:config.venue,address:config.address,map:config.mapUrl,menu:samePlace?dinner.menu:''},...(!samePlace?[{label:'LA CENA',name:dinner.venue,address:dinner.address,map:dinner.mapUrl,menu:dinner.menu}]:[]),...(pre.venue?[{label:'LA PREBODA',name:pre.venue,address:pre.address,map:pre.mapUrl,menu:''}]:[])];
- return <section className="content-scene hb-places"><header className="hb-places-title"><span className="page-kicker">Cáceres · Nuestros encuentros</span><h1>Nos vemos <em>aquí.</em></h1><p>Elige el encuentro y abre la ruta para llegar.</p></header><div className="hb-place-chapters">{places.map((place,i)=><article key={i} className={'hb-place hb-place-'+i}><span className="hb-place-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><div className="hb-place-copy"><span className="eyebrow"><span className="place-chapter-index">{String(i+1).padStart(2,'0')}</span>{place.label}</span><h2>{place.name}</h2><p className="place-address">{place.address}</p>{place.map&&<a className="outline-btn place-route" href={place.map} target="_blank" rel="noreferrer" aria-label={'Cómo llegar a '+place.name}>Cómo llegar<ArrowUpRight size={16}/></a>}{place.menu&&<details className="dinner-menu"><summary>El menú</summary><p>{place.menu}</p></details>}</div><VenuePhoto name={place.name}/></article>)}</div><footer className="hb-page-close"><button className="underline-link" onClick={onConfirm}>Mis alergias e intolerancias<ArrowUpRight size={15}/></button></footer></section>;
+import {programmeDate} from '../lib/programme.mjs';
+import styles from './folio.module.css';
+
+export default function Venue({config, onConfirm}: {config: WeddingConfig; onConfirm: () => void}) {
+  const {dinner, prewedding: pre} = config;
+  const samePlace = !dinner.venue || (
+    dinner.venue.trim().toLocaleLowerCase('es') === config.venue.trim().toLocaleLowerCase('es') &&
+    (!dinner.address || dinner.address === config.address)
+  );
+  const places = [
+    ...(pre.venue ? [{label: 'Preboda', ...pre, menu: ''}] : []),
+    {label: samePlace ? 'Boda' : 'Ceremonia', date: config.date, venue: config.venue, address: config.address, mapUrl: config.mapUrl, menu: samePlace ? dinner.menu : ''},
+    ...(!samePlace ? [{label: 'Cena', date: config.date, ...dinner}] : [])
+  ];
+
+  return <section className={styles.chapter} aria-labelledby="places-title">
+    <header className={styles.placeHeader}>
+      <div><p className={styles.overline}>Cáceres</p><h1 id="places-title">Nos vemos <em>aquí.</em></h1></div>
+      <img className={styles.landscape} src="/assets/dehesa-grabado.webp" width="850" height="238" alt="" aria-hidden="true"/>
+    </header>
+    <div className={styles.postcards}>
+      {places.map(place => {
+        const date = programmeDate(place.date);
+        return <article className={styles.postcard} key={place.label}>
+          <VenuePhoto name={place.venue}/>
+          <div className={styles.postcardText}>
+            <div className={styles.postcardDate}><span>{place.label}</span>{date && <time dateTime={place.date}>{date.weekday} {date.day}</time>}</div>
+            <h2>{place.venue || 'Ubicación por confirmar'}</h2>
+            {place.address && <p className={styles.address}>{place.address}</p>}
+            {place.menu && <details className={styles.venueMenu}><summary>El menú</summary><p>{place.menu}</p></details>}
+            {place.mapUrl && <a className={styles.route} href={place.mapUrl} target="_blank" rel="noreferrer" aria-label={'Cómo llegar a '+place.venue}>
+              <MapPin size={16} aria-hidden="true"/> Cómo llegar
+            </a>}
+          </div>
+        </article>;
+      })}
+    </div>
+    <footer className={styles.paperFoot}><button className={styles.textLink} onClick={onConfirm}>Mis alergias e intolerancias</button></footer>
+  </section>;
 }

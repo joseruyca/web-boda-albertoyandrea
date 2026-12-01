@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {ArrowUpRight,ArrowRight} from 'lucide-react';
+import styles from './folio.module.css';
 import {weddingPhase,type WeddingConfig} from './config';
 import Portrait from './portrait';
 import InkArt from './ink-art';
@@ -12,17 +12,43 @@ export function Countdown({date}:{date:string}) {
  const values=left===null?['—','—','—','—']:[String(Math.floor(left/86400)),String(Math.floor(left/3600)%24).padStart(2,'0'),String(Math.floor(left/60)%60).padStart(2,'0'),String(left%60).padStart(2,'0')];
  return <div className="countdown" aria-label="Cuenta atrás para el día de la boda">{values.map((v,i)=><div key={i}><strong>{v}</strong><span>{['días','horas','minutos','segundos'][i]}</span></div>)}</div>;
 }
-export default function Journey({config,guest,preview,onGo,openInvite}:{config:WeddingConfig;guest?:string;preview:boolean;onGo:(view:Destination)=>void;openInvite:()=>void}) {
+export default function Journey({config,guest,responded,onGo}:{config:WeddingConfig;guest?:string;responded:boolean;onGo:(view:Destination)=>void}) {
  const [phase,setPhase]=useState(config.phase==='auto'?'before':config.phase);
  useEffect(()=>{const update=()=>setPhase(weddingPhase(config));update();const timer=setInterval(update,60000);return()=>clearInterval(timer);},[config.phase,config.date]);
+ const destination = phase === 'after' ? 'gallery' : phase === 'during' && responded ? 'day' : 'rsvp';
+ const action = destination === 'gallery' ? 'Volver a los recuerdos' : destination === 'day' ? 'Ver el programa de hoy' : responded ? 'Ver mi respuesta' : 'Confirmar asistencia';
  const [a,b]=config.names.split('+').map(s=>s.trim());
  const date=new Date(config.date+'T12:00:00');
  const fullDate=date.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
- return <section className={'hb-invitation invitation-letter phase-'+phase} aria-label="La invitación de Andrea y Alberto">
-  <div className="invitation-spread">
-   <header className="hb-couple"><span className="page-kicker invitation-kicker">Nos casamos</span><h1><span>{a}</span><span><i>&</i>{b}</span></h1><p>{fullDate}<br/><span>Cáceres</span></p></header>
-   <div className="invitation-portrait keepsake-portrait"><figure className="hb-couple-photo"><Portrait src={config.story[0]?.photo||'/assets/herbarium-couple.webp'} alt="Andrea y Alberto juntos"/>{config.story[0]?.caption&&<figcaption>{config.story[0].caption}</figcaption>}</figure><InkArt kind="rose" className="photo-botanical-corner" eager/><span className="photo-linen-thread" aria-hidden="true"><i/></span><img className="photo-pressed-sprig" src="/assets/dried-chamomile.webp" alt="" aria-hidden="true" width="500" height="760"/></div>
-   <div className="hb-invitation-actions"><p>{guest?<>Para {guest}, con cariño.</>:<>Para ti, con cariño.</>}</p><div className="invitation-message">{phase==='after'?'Gracias por formar parte de un día que siempre recordaremos.':'Nos hace ilusión compartir este día contigo.'}</div><button className="solid-btn" onClick={()=>onGo(phase==='after'?'gallery':'rsvp')}>{phase==='after'?'Volver a los recuerdos':'Confirmar asistencia'}<ArrowUpRight size={18}/></button><div className="invitation-small-actions"><button className="underline-link" onClick={()=>onGo('day')}>Descubrir el día<ArrowRight size={14}/></button><button className="underline-link" onClick={()=>onGo('gift')}>Un detalle</button></div></div>
+ return <section className={styles.invitation} aria-label="La invitación de Andrea y Alberto">
+  <div className={styles.spread}>
+    <header className={styles.names}>
+      <p className={styles.overline}>Nos casamos</p>
+      <h1>{a}{' '}<span><i>&amp;</i> {b}</span></h1>
+      <div className={styles.dateline}><time dateTime={config.date}>{fullDate}</time><span>Cáceres</span></div>
+    </header>
+    <div className={styles.portraitBoard}>
+      <div className={styles.print}>
+        <figure>
+          <Portrait src={config.story[0]?.photo || '/assets/herbarium-couple.webp'} alt="Andrea y Alberto juntos"/>
+          {config.story[0]?.caption && <figcaption>{config.story[0].caption}</figcaption>}
+        </figure>
+        <InkArt kind="rose" className={styles.roseAtPrint} eager/>
+        <img className={styles.chamomile} src="/assets/dried-chamomile.webp" alt="" width="500" height="760"/>
+        <span className={styles.linen} aria-hidden="true"/>
+      </div>
+    </div>
+    <div className={styles.greeting}>
+      <p className={styles.dedication}>{guest ? 'Para '+guest+', con cariño.' : 'Para ti, con cariño.'}</p>
+      <p>{phase==='after' ? 'Gracias por formar parte de un día que siempre recordaremos.' : 'Nos hace ilusión compartir este día contigo.'}</p>
+      <button className={styles.primary} onClick={() => onGo(destination)}>
+        {action}
+      </button>
+      <div className={styles.smallActions}>
+        <button className={styles.textLink} onClick={() => onGo(destination === 'day' ? 'rsvp' : 'day')}>{destination === 'day' ? 'Mi respuesta' : 'El programa'}</button>
+        <button className={styles.textLink} onClick={() => onGo('gift')}>Un detalle</button>
+      </div>
+    </div>
   </div>
   {config.story.length>0&&<div className="photo-narrative" aria-label="Nuestra historia">{config.story.map((moment,i)=><article key={i} className={'story-moment moment-'+i%3}><figure><img src={moment.photo} alt={moment.caption||'Un recuerdo de Andrea y Alberto'} loading="lazy"/><figcaption>{moment.caption}</figcaption></figure><div><span>NUESTRA HISTORIA · {String(i+1).padStart(2,'0')}</span><p>{moment.text||moment.caption}</p></div></article>)}</div>}
  </section>;

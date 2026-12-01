@@ -283,3 +283,59 @@ body {
   .wedding.herbarium-edition .hb-gallery .album-title {padding-right:100px}
   .wedding.herbarium-edition .hb-gallery .hb-album-art {width:115px;height:120px;inset:0 -4px auto auto}
 }
+
+/* The opening sheet uses the original envelope photograph and its own wax seal. */
+.clean-envelope.herbarium-envelope.envelope-entry {
+  color: #344335;
+  background-color: #faf6ea;
+}
+.clean-envelope.herbarium-envelope.envelope-entry::before {
+  content: '';
+  position: absolute;
+  inset: clamp(12px, 2.8vw, 35px);
+  border: 1px solid #92977c65;
+  pointer-events: none;
+  background: none;
+}
+.clean-envelope.herbarium-envelope .entry-bottom > button {
+  background: #344335;
+  color: #fffaf0;
+  border-color: #344335;
+  border-radius: 2px;
+  min-height: 46px;
+  padding: 10px 24px;
+  font: 500 1rem/1.35 var(--sans);
+}
+.clean-envelope.herbarium-envelope .entry-bottom > button:hover {background:#25352a}
+.clean-envelope.herbarium-envelope .entry-bottom > .hb-envelope-signature {color:#782846}
+.wedding.herbarium-edition .hb-gallery.album-simple {max-width:68rem;margin-inline:auto}
+.wedding.herbarium-edition .hb-gallery .album-intro {padding-top:8px;margin-bottom:0}
+.wedding.herbarium-edition .hb-gallery .album-sections {margin-bottom:12px}
+.wedding.herbarium-edition .hb-gallery .album-tools button:disabled {opacity:.55}
+@media(min-width:701px) {
+  .clean-envelope.herbarium-envelope.envelope-entry {
+    grid-template: 'title envelope' auto 'actions envelope' auto / minmax(0,320px) minmax(0,405px);
+    column-gap:clamp(20px,5vw,75px);
+    row-gap:20px;
+    align-content:center;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    max-width:1240px;
+    min-height:100svh;
+    inset:0 0 auto;
+  }
+  .clean-envelope.herbarium-envelope.envelope-entry .envelope-perspective {width:100%;max-width:405px;margin:0}
+  .clean-envelope.herbarium-envelope .entry-title {align-self:end}
+  .clean-envelope.herbarium-envelope .entry-title h1 {font-size:clamp(42px,4.35vw,62px)}
+  .clean-envelope.herbarium-envelope .entry-bottom {align-self:start}
+}
+@media(max-width:700px) {
+  .clean-envelope.herbarium-envelope.envelope-entry {gap:clamp(17px,3.8svh,32px);padding:30px 26px}
+  .clean-envelope.herbarium-envelope .entry-title h1 {font-size:clamp(42px,11vw,55px);margin-bottom:9px}
+  .clean-envelope .entry-title-break {display:inline}
+  .clean-envelope .entry-names:after {margin:12px auto 16px}
+  .clean-envelope.herbarium-envelope.envelope-entry .envelope-perspective {width:min(100%,345px)}
+  .clean-envelope.herbarium-envelope .entry-bottom > .hb-envelope-signature {margin-top:12px}
+  .wedding.herbarium-edition .hb-gallery.album-simple {padding-inline:clamp(17px,5vw,29px)}
+}
