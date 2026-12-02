@@ -331,6 +331,7 @@ body {
   .clean-envelope.herbarium-envelope .entry-bottom {align-self:start}
 }
 @media(max-width:700px) {
+  .wedding.herbarium-edition:not(.view-admin) > .scene {padding-bottom:0}
   .clean-envelope.herbarium-envelope.envelope-entry {gap:clamp(17px,3.8svh,32px);padding:30px 26px}
   .clean-envelope.herbarium-envelope .entry-title h1 {font-size:clamp(42px,11vw,55px);margin-bottom:9px}
   .clean-envelope .entry-title-break {display:inline}

@@ -12,7 +12,7 @@ const photographs={
 type Photograph=typeof photographs.huerta;
 function PhotographImage({photo}:{photo:Photograph}){
  const [failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
- return failed?<div className="venue-photo-unavailable" role="status" style={{aspectRatio:`${photo.width}/${photo.height}`}}><ImageOff size={24} aria-hidden="true"/><p>No se ha podido cargar la foto.</p><button className="small-link" onClick={()=>{setAttempt(n=>n+1);setFailed(false);}}><RotateCcw size={15}/> Volver a cargar</button></div>:<img key={attempt} className="venue-photograph" src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>;
+ return failed?<div className="venue-photo-unavailable" role="status" style={{aspectRatio:`${photo.width}/${photo.height}`}}><ImageOff size={24} aria-hidden="true"/><p>No se ha podido cargar la foto.</p><button className="small-link" onClick={()=>{setAttempt(n=>n+1);setFailed(false);}}><RotateCcw size={15}/> Volver a cargar</button></div>:<img key={attempt} src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>;
 }
 export default function VenuePhoto({name}:{name:string}){
  const normalized=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
