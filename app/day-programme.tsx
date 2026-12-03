@@ -1,4 +1,4 @@
-import {CalendarPlus, MapPin} from 'lucide-react';
+import {ArrowUpRight, CalendarPlus} from 'lucide-react';
 import type {WeddingConfig} from './config';
 import {PracticalDetails} from './journey';
 import InkArt from './ink-art';
@@ -16,59 +16,61 @@ function saveDate(config: WeddingConfig) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-function PrintedDate({value}: {value: string}) {
+function TicketHeader({value, prewedding = false}: {value: string; prewedding?: boolean}) {
   const date = programmeDate(value);
-  return date
-    ? <time className={styles.printedDate} dateTime={value}>{date.weekday} {date.day} de {date.month}</time>
-    : <span className={styles.printedDate}>Fecha por confirmar</span>;
+  return <header className={styles.ticketHead}>
+    {date && <time className={styles.ticketDate} dateTime={value} aria-label={date.full}>
+      <span>{date.weekday}</span><b>{date.day}</b>
+    </time>}
+    <div>
+      <p className={styles.ticketMonth}>{date ? date.month+' · '+date.year : 'Fecha por confirmar'}</p>
+      <h2>La <em>{prewedding ? 'preboda.' : 'boda.'}</em></h2>
+    </div>
+  </header>;
 }
 
 export default function DayProgramme({config, onDirections}: {config: WeddingConfig; onDirections: () => void}) {
   const pre = config.prewedding;
-  const date = programmeDate(config.date);
   const moments = displayProgramme(config.timeline);
   const hours = [pre.startTime, pre.endTime].filter(Boolean).join(' – ');
 
   return <section className={styles.chapter} aria-labelledby="programme-title">
     <header className={styles.sectionHeader}>
-      <div>
-        {date && <p className={styles.overline}>{date.month} de {date.year}</p>}
-        <h1 id="programme-title">El gran <em>día.</em></h1>
-      </div>
-      <button className={styles.secondary} disabled={!date} onClick={() => saveDate(config)}>
-        <CalendarPlus size={17} aria-hidden="true"/> Guardar la fecha de la boda
+      <h1 id="programme-title">El gran <em>día.</em></h1>
+      <button className={styles.calendarLink} disabled={!programmeDate(config.date)} onClick={() => saveDate(config)} aria-label="Guardar la fecha de la boda">
+        <CalendarPlus size={17} aria-hidden="true"/> Guardar fecha
       </button>
     </header>
     <div className={styles.programme} data-prewedding={Boolean(pre.venue)}>
       {pre.venue && <article className={styles.friday}>
-        <div className={styles.fridayText}>
-          <PrintedDate value={pre.date}/>
-          <h2>La <em>preboda.</em></h2>
-          <p className={styles.eventHour}>{hours ? hours+' h' : 'Horario por confirmar'}</p>
-          <p className={styles.eventVenue}>{pre.venue}</p>
-          {pre.mapUrl && <a className={styles.textLink} href={pre.mapUrl} target="_blank" rel="noreferrer" aria-label={'Cómo llegar a '+pre.venue}>
-            <MapPin size={15} aria-hidden="true"/> Cómo llegar
-          </a>}
+        <TicketHeader value={pre.date} prewedding/>
+        <div className={styles.fridayBody}>
+          <div className={styles.fridayText}>
+            <p className={styles.eventHour}>{hours ? hours+' h' : 'Horario por confirmar'}</p>
+            <p className={styles.eventVenue}>{pre.venue}</p>
+            {pre.mapUrl && <a className={styles.textLink} href={pre.mapUrl} target="_blank" rel="noreferrer" aria-label={'Cómo llegar a '+pre.venue}>
+              Cómo llegar <ArrowUpRight size={15} aria-hidden="true"/>
+            </a>}
+          </div>
+          <InkArt kind="meadow" className={styles.fieldFlowers} eager/>
         </div>
-        <InkArt kind="meadow" className={styles.fieldFlowers} eager/>
       </article>}
       <article className={styles.saturday}>
-        <PrintedDate value={config.date}/>
-        <h2>La <em>boda.</em></h2>
+        <TicketHeader value={config.date}/>
         <ol className={styles.schedule} aria-label="Programa de la boda">
           {moments.map((moment, index) => <li key={index}>
-            <div className={styles.moment}>
+            <div className={styles.momentTitle}>
               <h3>{moment.title}</h3>
-              {moment.detail && <p>{moment.detail}</p>}
-              {index === 0 && !config.scheduleConfirmed && <p className={styles.timeNote}>La hora exacta dependerá del tiempo.</p>}
+              {moment.time && <span className={styles.scheduleHour}>{moment.time.replaceAll(' — ', ' – ')} h</span>}
             </div>
-            {moment.time && <span className={styles.scheduleHour}>{moment.time.replaceAll(' — ', ' – ')} h</span>}
+            {moment.detail && <p>{moment.detail}</p>}
+            {index === 0 && !config.scheduleConfirmed && <p className={styles.timeNote}>La hora exacta dependerá del tiempo.</p>}
           </li>)}
         </ol>
       </article>
     </div>
     <footer className={styles.paperFoot}>
-      <button className={styles.textLink} onClick={onDirections}><MapPin size={16} aria-hidden="true"/> Ver los lugares</button>
+      <button className={styles.textLink} onClick={onDirections}>Ver los lugares <ArrowUpRight size={16} aria-hidden="true"/></button>
     </footer>
     <PracticalDetails config={config}/>
   </section>;

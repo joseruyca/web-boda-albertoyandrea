@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import styles from './folio.module.css';
 import {weddingPhase,type WeddingConfig} from './config';
 import Portrait from './portrait';
-import InkArt from './ink-art';
+import {ArrowRight} from 'lucide-react';
 type Destination='venue'|'day'|'rsvp'|'gallery'|'gift';
 export function Countdown({date}:{date:string}) {
  const [now,setNow]=useState<number|null>(null);
@@ -20,7 +20,7 @@ export default function Journey({config,guest,responded,onGo}:{config:WeddingCon
  const [a,b]=config.names.split('+').map(s=>s.trim());
  const date=new Date(config.date+'T12:00:00');
  const fullDate=date.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
- return <section className={styles.invitation} aria-label="La invitación de Andrea y Alberto">
+ return <section className={styles.invitation} aria-label={'La invitación de '+config.names.replace('+', 'y')}>
   <div className={styles.spread}>
     <header className={styles.names}>
       <p className={styles.overline}>Nos casamos</p>
@@ -33,7 +33,7 @@ export default function Journey({config,guest,responded,onGo}:{config:WeddingCon
           <Portrait src={config.story[0]?.photo || '/assets/herbarium-couple.webp'} alt="Andrea y Alberto juntos"/>
           {config.story[0]?.caption && <figcaption>{config.story[0].caption}</figcaption>}
         </figure>
-        <InkArt kind="rose" className={styles.roseAtPrint} eager/>
+        
         <img className={styles.chamomile} src="/assets/dried-chamomile.webp" alt="" width="500" height="760"/>
         <span className={styles.linen} aria-hidden="true"/>
       </div>
@@ -42,7 +42,7 @@ export default function Journey({config,guest,responded,onGo}:{config:WeddingCon
       <p className={styles.dedication}>{guest ? 'Para '+guest+', con cariño.' : 'Para ti, con cariño.'}</p>
       <p>{phase==='after' ? 'Gracias por formar parte de un día que siempre recordaremos.' : 'Nos hace ilusión compartir este día contigo.'}</p>
       <button className={styles.primary} onClick={() => onGo(destination)}>
-        {action}
+        {action} <ArrowRight size={17} aria-hidden="true"/>
       </button>
       <div className={styles.smallActions}>
         <button className={styles.textLink} onClick={() => onGo(destination === 'day' ? 'rsvp' : 'day')}>{destination === 'day' ? 'Mi respuesta' : 'El programa'}</button>

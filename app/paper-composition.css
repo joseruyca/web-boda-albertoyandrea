@@ -309,9 +309,16 @@ body {
 .clean-envelope.herbarium-envelope .entry-bottom > button:hover {background:#25352a}
 .clean-envelope.herbarium-envelope .entry-bottom > .hb-envelope-signature {color:#782846}
 .wedding.herbarium-edition .hb-gallery.album-simple {max-width:68rem;margin-inline:auto}
-.wedding.herbarium-edition .hb-gallery .album-intro {padding-top:8px;margin-bottom:0}
-.wedding.herbarium-edition .hb-gallery .album-sections {margin-bottom:12px}
-.wedding.herbarium-edition .hb-gallery .album-tools button:disabled {opacity:.55}
+/* Keep the active chapter and the five guest destinations readable on cotton. */
+.wedding.herbarium-edition .scene-nav button {font:500 14px/1.3 var(--sans)}
+.wedding.herbarium-edition .scene-nav button.active {color:#702b41;font-weight:650}
+.wedding.herbarium-edition .scene-nav button.active::after {background:#702b41}
+@media(max-width:700px) {
+  .wedding.herbarium-edition .masthead {height:59px;min-height:59px}
+  .wedding.herbarium-edition .scene-nav {padding-top:3px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  .wedding.herbarium-edition .scene-nav button {font-size:clamp(11px,3vw,13px);line-height:1.2;min-height:50px;gap:4px;padding-inline:1px;color:#37463b}
+  .wedding.herbarium-edition .scene-nav button svg {width:17px;height:17px}
+}
 @media(min-width:701px) {
   .clean-envelope.herbarium-envelope.envelope-entry {
     grid-template: 'title envelope' auto 'actions envelope' auto / minmax(0,320px) minmax(0,405px);
