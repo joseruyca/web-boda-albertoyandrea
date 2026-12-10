@@ -1,13 +1,10 @@
-import {ArrowUpRight, CalendarPlus} from 'lucide-react';
+import {ArrowDown, CalendarPlus} from 'lucide-react';
 import type {WeddingConfig} from './config';
-import {PracticalDetails} from './journey';
-import InkArt from './ink-art';
 import {weddingCalendar} from '../lib/calendar.mjs';
 import {displayProgramme, programmeDate} from '../lib/programme.mjs';
-import styles from './folio.module.css';
 
 function saveDate(config: WeddingConfig) {
-  const blob = new Blob([weddingCalendar(config)], {type: 'text/calendar;charset=utf-8'});
+  const blob = new Blob([weddingCalendar(config)], {type:'text/calendar;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -16,62 +13,40 @@ function saveDate(config: WeddingConfig) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-function TicketHeader({value, prewedding = false}: {value: string; prewedding?: boolean}) {
-  const date = programmeDate(value);
-  return <header className={styles.ticketHead}>
-    {date && <time className={styles.ticketDate} dateTime={value} aria-label={date.full}>
-      <span>{date.weekday}</span><b>{date.day}</b>
-    </time>}
-    <div>
-      <p className={styles.ticketMonth}>{date ? date.month+' · '+date.year : 'Fecha por confirmar'}</p>
-      <h2>La <em>{prewedding ? 'preboda.' : 'boda.'}</em></h2>
-    </div>
-  </header>;
+type Moment = {title:string; time:string; detail:string};
+function ProgrammeLine({moment}: {moment: Moment}) {
+  return <li>
+    {moment.time && <span className="story-moment-time">{moment.time.replaceAll(' — ', ' – ')} h</span>}
+    <strong>{moment.title}</strong>
+    {moment.detail && <small>{moment.detail}</small>}
+  </li>;
 }
 
 export default function DayProgramme({config, onDirections}: {config: WeddingConfig; onDirections: () => void}) {
   const pre = config.prewedding;
-  const moments = displayProgramme(config.timeline);
+  const moments = displayProgramme(config.timeline) as Moment[];
   const hours = [pre.startTime, pre.endTime].filter(Boolean).join(' – ');
-
-  return <section className={styles.chapter} aria-labelledby="programme-title">
-    <header className={styles.sectionHeader}>
-      <h1 id="programme-title">El gran <em>día.</em></h1>
-      <button className={styles.calendarLink} disabled={!programmeDate(config.date)} onClick={() => saveDate(config)} aria-label="Guardar la fecha de la boda">
-        <CalendarPlus size={17} aria-hidden="true"/> Guardar fecha
-      </button>
-    </header>
-    <div className={styles.programme} data-prewedding={Boolean(pre.venue)}>
-      {pre.venue && <article className={styles.friday}>
-        <TicketHeader value={pre.date} prewedding/>
-        <div className={styles.fridayBody}>
-          <div className={styles.fridayText}>
-            <p className={styles.eventHour}>{hours ? hours+' h' : 'Horario por confirmar'}</p>
-            <p className={styles.eventVenue}>{pre.venue}</p>
-            {pre.mapUrl && <a className={styles.textLink} href={pre.mapUrl} target="_blank" rel="noreferrer" aria-label={'Cómo llegar a '+pre.venue}>
-              Cómo llegar <ArrowUpRight size={15} aria-hidden="true"/>
-            </a>}
-          </div>
-          <InkArt kind="meadow" className={styles.fieldFlowers} eager/>
-        </div>
-      </article>}
-      <article className={styles.saturday}>
-        <TicketHeader value={config.date}/>
-        <ol className={styles.schedule} aria-label="Programa de la boda">
-          {moments.map((moment, index) => <li key={index}>
-            <div className={styles.momentTitle}>
-              <h3>{moment.title}</h3>
-              {moment.time && <span className={styles.scheduleHour}>{moment.time.replaceAll(' — ', ' – ')} h</span>}
-            </div>
-            {moment.detail && <p>{moment.detail}</p>}
-            {index === 0 && !config.scheduleConfirmed && <p className={styles.timeNote}>La hora exacta dependerá del tiempo.</p>}
-          </li>)}
-        </ol>
-      </article>
+  const wedding = programmeDate(config.date);
+  const eve = programmeDate(pre.date);
+  return <div className="story-chapter story-programme">
+    <div className="story-programme-copy" data-reveal="letter">
+      {wedding && <p className="story-kicker"><time dateTime={config.date}>{wedding.weekday} {wedding.day} de {wedding.month}</time></p>}
+      <h2 className="story-heading">Programa del día</h2>
+      {!config.scheduleConfirmed && <p className="story-time-note">La hora de la ceremonia es orientativa y dependerá del tiempo.</p>}
+      <button className="story-next" disabled={!wedding} onClick={() => saveDate(config)} aria-label="Guardar la fecha de la boda"><CalendarPlus size={16}/> Guardar la fecha</button>
     </div>
-    <footer className={styles.paperFoot}>
-      <button className={styles.textLink} onClick={onDirections}>Ver los lugares <ArrowUpRight size={16} aria-hidden="true"/></button>
-    </footer>
-    <PracticalDetails config={config}/>
-  </section>;
+    {moments.length>0 && <div className="story-table-group">
+      <div className="story-table" data-reveal="table">
+        <img src="/assets/papel/banquete.webp" alt="" width="800" height="1000" loading="lazy" decoding="async"/>
+        <ol aria-label="Programa de la boda">{moments.slice(0,4).map((moment,i) => <ProgrammeLine key={i} moment={moment}/>)}</ol>
+      </div>
+      {moments.length>4 && <ol className="story-extra-times" start={5} aria-label="Continuación del programa">{moments.slice(4).map((moment,i)=><ProgrammeLine key={i} moment={moment}/>)}</ol>}
+    </div>}
+    {pre.venue && <aside className="story-eve" data-reveal="letter">
+      <p className="story-kicker">{eve ? <time dateTime={pre.date}>{eve.weekday} {eve.day} de {eve.month}</time> : 'Fecha por confirmar'}</p>
+      <h3>La preboda</h3>
+      <p><strong>{hours ? hours+' h' : 'Horario por confirmar'}</strong><br/>{pre.venue}</p>
+      <button className="story-next" onClick={onDirections}>Ver los lugares <ArrowDown size={14}/></button>
+    </aside>}
+  </div>;
 }

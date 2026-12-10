@@ -1,20 +1,19 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, type ReactNode, type FormEvent } from 'react';
-import { ArrowUpRight, ArrowRight, ArrowLeft, Check, Plus, X, MapPin, CalendarDays, Camera, Heart, Ticket, Music2, Bus, Download, QrCode, Copy, Settings2, LockKeyhole, Loader2, Upload, ChevronRight, LogOut, RotateCcw, Eye, CheckCircle2, Image as ImageIcon, Play, GlassWater, Menu }  from 'lucide-react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
+import {ArrowUpRight, Check, X, Ticket, Download, QrCode, Copy, Settings2, LockKeyhole, Loader2, RotateCcw, Menu} from 'lucide-react';
 
 import { defaults, type WeddingConfig } from './config';
 import Envelope, {useInvitationMotion} from './envelope';
-import Journey from './journey';
+import Journey, {Countdown, Farewell} from './journey';
+import {ChapterLinks, Garland, NearAlbum, StoryHeader, visitChapter, type Chapter} from './story-chapters';
 const Gallery=dynamic(()=>import('./gallery'),{loading:()=> <div className="album-loading" role="status">Abriendo el álbum…</div>});
 import Monogram from './monogram';
 import Venue from './venue';
 import DayProgramme from './day-programme';
 import Gift from './gift';
-import NaturalAccent from './natural-accent';
 import {InvitationAccess,GuestPass} from './invitation-access';
-import type {Answer} from './rsvp';
-const RSVP=dynamic(()=>import('./rsvp'),{loading:()=> <div className="album-loading" role="status">Preparando tu respuesta…</div>});
+import RSVP, {type Answer} from './rsvp';
 const Admin=dynamic(()=>import('./admin'),{loading:()=> <div className="album-loading" role="status">Preparando el panel…</div>});
 import {isAlbumLink} from '../lib/invitation-access.mjs';
 import {requestJSON} from '../lib/http.mjs';
@@ -23,21 +22,17 @@ import NetworkStatus from './network-status';
 import InvitationStart from './invitation-start';
 
 type Invitation={id:string;label:string;guests:string[];response:Answer|null;};
-type Media={hidden?:boolean;thumbnail_ready?:boolean;id:string;name:string;mime:string;size:number;author:string;approved:number;created:string;src?:string;sample?:boolean};
-type View='invitation'|'day'|'venue'|'rsvp'|'gallery'|'gift'|'admin';
+type View=Chapter|'admin';
 type Person={invitation:Invitation|null;albumAccess:boolean;admin:boolean;preview?:boolean;setupPending?:boolean};
 const EMPTY:Person={invitation:null,albumAccess:false,admin:false};
 const sampleInvite:Invitation={id:'example',label:'Ana + Luis',guests:['Ana','Luis'],response:null};
-const samples:Media[]=[1,2,3,4].map((n)=>({id:`sample-${n}`,name:'Fotografía de ejemplo',mime:'image/jpeg',size:0,author:'Un adelanto de lo que vendrá',approved:1,created:'',src:`/assets/memory-${n}.jpg`,sample:true}));
 async function api(path:string,method='GET',data?:unknown):Promise<any> {return requestJSON('/api/'+path,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});}
-const pretty=(d:string,opts:Intl.DateTimeFormatOptions={day:'numeric',month:'long',year:'numeric'})=>new Date(d+'T12:00:00').toLocaleDateString('es-ES',opts);
-const pad=(v:number)=>String(v).padStart(2,'0');
-const mediaUrl=(m:Media)=>m.src||'/api/file/'+m.id;
-function Star({className=''}:{className?:string}) {return <svg className={className} viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M50 0 56 36 79 12 66 42 100 50 65 57 80 87 56 65 50 100 43 65 15 87 35 58 0 50 35 43 20 13 44 36Z"/></svg>;}
 function Modal({children,onClose,label}:{children:ReactNode;onClose:()=>void;label:string}) {const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{ref.current?.showModal();const d=ref.current;const cb=()=>onClose();d?.addEventListener('cancel',cb);return()=>d?.removeEventListener('cancel',cb);},[onClose]);return <dialog ref={ref} className="modal" aria-label={label} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><button className="close icon-btn" onClick={onClose} aria-label="Cerrar"><X/></button>{children}</dialog>;}
 export default function Wedding() {
  const [view,setView]=useState<View>('invitation');const [config,setConfig]=useState<WeddingConfig>(defaults);const [person,setPerson]=useState<Person>(EMPTY);const [ready,setReady]=useState(false);const [toast,setToast]=useState('');const [qr,setQr]=useState<{url:string;title:string}|null>(null);const [qrImg,setQrImg]=useState('');const [manual,setManual]=useState(false);
  const albumBusy=useRef(false);const rsvpDirty=useRef(false);
+ const pendingChapter=useRef<Chapter|null>(null);
+ const isAdmin=view==='admin';
  const entryLoader=useRef<ReturnType<typeof createEntryLoader>|null>(null);const entryPersonal=useRef(false);const starting=useRef(false);
  const [presentationReady,setPresentationReady]=useState(false);
  const [startupError,setStartupError]=useState(''),[qrError,setQrError]=useState(''),[qrAttempt,setQrAttempt]=useState(0),[qrSource,setQrSource]=useState('');
@@ -47,7 +42,44 @@ export default function Wedding() {
  const motionRoot=useInvitationMotion(unsealed);
  const demo=!!person.preview||(!person.invitation&&config.example);const inv=person.invitation||(demo?sampleInvite:null);
  function notify(s:string){setToast(s);}
- function go(v:View){if(v!==view&&(albumBusy.current||rsvpDirty.current)&&!window.confirm(albumBusy.current?'Hay recuerdos pendientes de subir. Si sales, se detendrán y tendrás que volver a seleccionar los archivos. ¿Quieres salir?':'Tu respuesta tiene cambios sin guardar. ¿Quieres salir y descartarlos?'))return;setView(v);history.replaceState(null,'','#'+v);window.scrollTo({top:0,behavior:'instant'});requestAnimationFrame(()=>{document.getElementById('main-content')?.focus({preventScroll:true});});}
+ function canExitStory(){
+  if(albumBusy.current)return window.confirm('Hay recuerdos pendientes de subir. Si sales, se detendrán. ¿Quieres salir?');
+  if(rsvpDirty.current)return window.confirm('Tu respuesta tiene cambios sin guardar. ¿Quieres salir y descartarlos?');
+  return true;
+ }
+ function go(v:View){
+  if(v==='admin'&&!isAdmin&&!canExitStory())return;
+  if(location.hash!=='#'+v)history.pushState(null,'','#'+v);
+  if(v==='admin'){setView(v);window.scrollTo({top:0,behavior:'instant'});return;}
+  if(isAdmin||!presentationReady||!unsealed)pendingChapter.current=v;
+  else visitChapter(v,true);
+  setView(v);
+ }
+ useEffect(()=>{
+  if(!presentationReady||!unsealed||isAdmin||!pendingChapter.current)return;
+  const frame=requestAnimationFrame(()=>{
+    if(pendingChapter.current)visitChapter(pendingChapter.current,false);
+    pendingChapter.current=null;
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[presentationReady,unsealed,isAdmin]);
+ useEffect(()=>{
+  function followHash(){
+    const entry=parseEntry(location.hash);
+    if(entry.session){location.reload();return;}
+    const v=entry.view as View;
+    if(v==='admin'&&!isAdmin&&!canExitStory()){history.replaceState(null,'','#'+view);return;}
+    setMenuOpen(false);
+    if(v!=='admin'){
+      if(isAdmin||!presentationReady||!unsealed)pendingChapter.current=v;
+      else visitChapter(v,false);
+      setUnsealed(true);
+    }else window.scrollTo({top:0,behavior:'instant'});
+    setView(v);
+  }
+  window.addEventListener('hashchange',followHash);
+  return()=>window.removeEventListener('hashchange',followHash);
+ },[isAdmin,view,unsealed,presentationReady]);
  async function refresh(){const [c,p]=await Promise.all([api('config'),api('me')]);setConfig({...defaults,...c,story:c.story||[],dinner:{...defaults.dinner,...c.dinner},prewedding:{...defaults.prewedding,...c.prewedding},practical:{...defaults.practical,...c.practical},faq:c.faq||[]});setPerson(p);return p as Person;}
  async function loadEntry(){
   if(starting.current||!entryLoader.current)return;starting.current=true;setStartupError('');setReady(false);
@@ -58,6 +90,7 @@ export default function Wedding() {
  useEffect(()=>{
   if(entryLoader.current)return;
   const entry=parseEntry(location.hash);entryPersonal.current=entry.personal;setView(entry.view as View);
+  if(entry.view!=='invitation'&&entry.view!=='admin')pendingChapter.current=entry.view as Chapter;
   let opened=false;try{opened=sessionStorage.getItem('aa-envelope-open')==='yes';}catch{}
   setUnsealed(entry.view!=='invitation'||(!entry.personal&&opened));
   entryLoader.current=createEntryLoader({entry,exchange:(path:string,data:unknown)=>api(path,'POST',data),refresh,onAuthenticated:(destination:string)=>{history.replaceState(null,'',location.pathname+(destination==='invitation'?'':'#'+destination));}});
@@ -72,24 +105,26 @@ export default function Wedding() {
  },[qr,qrAttempt]);
  async function invitationOpened(){await refresh();setEntryError('');setManual(false);setPassOpen(false);try{sessionStorage.removeItem('aa-envelope-open');}catch{}go('invitation');setUnsealed(false);notify('Tu invitación está lista. Toca el sello para abrirla.');}
 
- const day=new Date(config.date+'T12:00:00');const days=Math.max(0,Math.ceil((day.getTime()-Date.now())/86400000));
- const nav=[{v:'invitation',label:'Invitación',short:'Invitación',icon:Heart},{v:'day',label:'El día',short:'El día',icon:CalendarDays},{v:'venue',label:'Lugares',short:'Lugares',icon:MapPin},{v:'rsvp',label:'Confirmar',short:'Confirmar',icon:CheckCircle2},{v:'gallery',label:'Álbum',short:'Álbum',icon:Camera}] as const;
  function openEnvelope(){setOpeningLetter(false);try{sessionStorage.setItem('aa-envelope-open','yes');}catch{}setUnsealed(true);window.scrollTo({top:0});requestAnimationFrame(()=>{const heading=motionRoot.current?.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}});}
- return <><NetworkStatus/>{!presentationReady&&<InvitationStart error={startupError} busy={!ready} onRetry={()=>void loadEntry()}/>}<div ref={motionRoot} className={'wedding envelope-edition natural-edition stationery-edition herbarium-edition view-'+view+(!unsealed&&!openingLetter?' invitation-concealed':'')+(openingLetter?' is-unfolding':'')+(!presentationReady?' boot-concealed':'')} inert={!unsealed||!presentationReady}>
-  <a className="skip-link" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Ir al contenido</a><header className="masthead"><button onClick={()=>go('invitation')} className="brand" aria-label="Volver a la invitación"><Monogram className="brand-mark"/></button><button className="icon-btn site-menu-trigger" onClick={()=>setMenuOpen(true)} aria-label="Abrir menú" aria-haspopup="dialog"><Menu size={22}/></button></header>
-  {view!=='admin'&&<nav className="scene-nav" aria-label="Explorar la invitación">{nav.map((n,i)=><button key={n.v} onClick={()=>go(n.v)} aria-label={n.v==='venue'?'Cómo llegar':undefined} className={view===n.v?'active':''} aria-current={view===n.v?'page':undefined}><n.icon size={17}/><span className="nav-full">{n.label}</span><span className="nav-short">{n.short}</span><small>0{i+1}</small></button>)}</nav>}
-  {startupError&&<div className="startup-notice" role="alert"><div><strong>No hemos podido cargar todos los detalles.</strong><p>{startupError}</p></div><button className="outline-btn" onClick={()=>void loadEntry()} disabled={!ready}>{ready?'Volver a intentarlo':'Conectando…'}<RotateCcw size={15}/></button></div>}{person.preview&&<div className="preview-ribbon"><span>PREVISUALIZACIÓN PARA JOSE · respuestas y archivos solo de prueba</span><button onClick={async()=>{try{await api('preview','DELETE');await refresh();go('invitation');}catch(e){notify((e as Error).message);}}}>Salir <X size={12}/></button></div>}<main key={view} className="scene" id="main-content" tabIndex={-1}>
-  {view==='invitation'&&<Journey config={config} guest={inv?.label} responded={!!inv?.response} onGo={go}/>}
-  {view==='day'&&<DayProgramme config={config} onDirections={()=>go('venue')}/>}
-  {view==='venue'&&<Venue config={config} onConfirm={()=>go('rsvp')}/>}
-  {view==='rsvp'&&<RSVP key={inv?.id||'locked'} invitation={inv} demo={demo} config={config} onSaved={async()=>{await refresh();}} openInvite={()=>setManual(true)} onGo={go} onDirtyChange={dirty=>{rsvpDirty.current=dirty;}}/>}
-  {view==='gallery'&&<Gallery key={(demo?'preview:':'live:')+(person.invitation?.id||'visitor')} person={person} demo={demo} notify={notify} showQr={setQr} onBusyChange={busy=>{albumBusy.current=busy;}}/>}
-  {view==='gift'&&<Gift config={config} canSee={!!person.invitation||person.admin} openInvite={()=>setManual(true)} notify={notify} onBack={()=>go('invitation')}/>}
-  {view==='admin'&&<Admin person={person} config={config} onRefresh={refresh} notify={notify} showQr={setQr} onGo={go}/>}
+ return <><NetworkStatus/>{!presentationReady&&<InvitationStart error={startupError} busy={!ready} onRetry={()=>void loadEntry()}/>}<div ref={motionRoot} className={'wedding envelope-edition natural-edition stationery-edition herbarium-edition '+(isAdmin?'view-admin':'scroll-edition')+(!unsealed&&!openingLetter?' invitation-concealed':'')+(openingLetter?' is-unfolding':'')+(!presentationReady?' boot-concealed':'')} inert={!unsealed||!presentationReady}>
+  <a className="skip-link" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Ir al contenido</a>{isAdmin?<header className="masthead"><button onClick={()=>go('invitation')} className="brand" aria-label="Volver a la invitación"><Monogram className="brand-mark"/></button><button className="icon-btn site-menu-trigger" onClick={()=>setMenuOpen(true)} aria-label="Abrir menú" aria-haspopup="dialog"><Menu size={22}/></button></header>:
+   <StoryHeader date={config.date} enabled={unsealed&&presentationReady} onGo={go} onMenu={()=>setMenuOpen(true)}/>}
+  {startupError&&<div className="startup-notice" role="alert"><div><strong>No hemos podido cargar todos los detalles.</strong><p>{startupError}</p></div><button className="outline-btn" onClick={()=>void loadEntry()} disabled={!ready}>{ready?'Volver a intentarlo':'Conectando…'}<RotateCcw size={15}/></button></div>}{person.preview&&<div className="preview-ribbon"><span>PREVISUALIZACIÓN PARA JOSE · respuestas y archivos solo de prueba</span><button onClick={async()=>{try{await api('preview','DELETE');await refresh();go('invitation');}catch(e){notify((e as Error).message);}}}>Salir <X size={12}/></button></div>}<main className={isAdmin?'scene':'story-main'} id="main-content" tabIndex={-1}>
+  {isAdmin ? <Admin person={person} config={config} onRefresh={refresh} notify={notify} showQr={setQr} onGo={go}/> : presentationReady&&(unsealed||openingLetter)&&<>
+    <section id="invitation" tabIndex={-1} aria-label="La invitación"><Journey config={config} guest={inv?.label} responded={!!inv?.response} onGo={go}/></section>
+    <section id="day" tabIndex={-1} aria-label="El programa"><DayProgramme config={config} onDirections={()=>go('venue')}/></section>
+    <section id="venue" tabIndex={-1} aria-label="Los lugares"><Venue config={config}/></section>
+    <section id="gift" tabIndex={-1} aria-label="La cuenta regalo"><Gift config={config} canSee={!!person.invitation||person.admin} openInvite={()=>setManual(true)} notify={notify}/></section>
+    <section id="rsvp" tabIndex={-1} aria-label="Confirmación de asistencia"><RSVP key={inv?.id||'locked'} invitation={inv} demo={demo} config={config} onSaved={async()=>{await refresh();}} openInvite={()=>setManual(true)} onGo={go} onDirtyChange={dirty=>{rsvpDirty.current=dirty;}}/></section>
+    <section id="gallery" tabIndex={-1} aria-label="El álbum de la boda"><NearAlbum eager={view==='gallery'}><Gallery key={(demo?'preview:':'live:')+(person.invitation?.id||'visitor')} person={person} demo={demo} notify={notify} showQr={setQr} onBusyChange={busy=>{albumBusy.current=busy;}}/></NearAlbum></section>
+    <Garland/>
+    {config.date>=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())&&<div className="story-until" data-reveal="letter"><h2 className="story-heading">Nos vemos en…</h2><Countdown date={config.date}/></div>}
+    <Farewell config={config} onTop={()=>go('invitation')}/>
+  </>}
   </main>
   {toast&&<div className="toast" role="status"><span>{toast}</span><button onClick={()=>setToast('')} aria-label="Cerrar aviso"><X size={16}/></button></div>}
   {!ready&&<span className="loading-dot" aria-label="Cargando invitación"/>}
-  {menuOpen&&<Modal label="Menú" onClose={()=>setMenuOpen(false)}><div className="modal-content site-menu"><Monogram/><nav aria-label="Opciones de la invitación">{person.invitation&&<button onClick={()=>{setMenuOpen(false);setPassOpen(true);}}>Mi invitación<Ticket size={18}/></button>}<button onClick={()=>{setMenuOpen(false);if(albumBusy.current||rsvpDirty.current){notify('Guarda tu respuesta o termina las subidas antes de volver al sobre.');return;}try{sessionStorage.removeItem('aa-envelope-open');}catch{}setUnsealed(false);go('invitation');}}>Volver al sobre<ArrowUpRight size={18}/></button><button onClick={()=>{setMenuOpen(false);go('gift');}}>Un detalle<Heart size={18}/></button><button onClick={()=>{setMenuOpen(false);setPrivacy(true);}}>Privacidad<LockKeyhole size={18}/></button><button onClick={()=>{setMenuOpen(false);go('admin');}}>Panel de los novios<Settings2 size={18}/></button></nav></div></Modal>}
+  {menuOpen&&<Modal label="Menú" onClose={()=>setMenuOpen(false)}><div className="modal-content site-menu"><Monogram/>{!isAdmin&&<nav className="story-menu-index" aria-label="Índice de secciones"><ChapterLinks onGo={id=>{setMenuOpen(false);go(id);}}/></nav>}<nav aria-label="Opciones de la invitación">{person.invitation&&<button onClick={()=>{setMenuOpen(false);setPassOpen(true);}}>Mi invitación<Ticket size={18}/></button>}<button onClick={()=>{setMenuOpen(false);if(albumBusy.current||rsvpDirty.current){notify('Guarda tu respuesta o termina las subidas antes de volver al sobre.');return;}try{sessionStorage.removeItem('aa-envelope-open');}catch{}setUnsealed(false);go('invitation');}}>Volver al sobre<ArrowUpRight size={18}/></button><button onClick={()=>{setMenuOpen(false);setPrivacy(true);}}>Privacidad<LockKeyhole size={18}/></button><button onClick={()=>{setMenuOpen(false);go('admin');}}>Panel de los novios<Settings2 size={18}/></button></nav></div></Modal>}
   {privacy&&<Modal label="Tus datos y el álbum" onClose={()=>setPrivacy(false)}><div className="modal-content privacy-content"><Monogram/><h2>Tu invitación.<br/><em>Tus recuerdos.</em></h2><h3>La invitación personal</h3><p>El enlace da acceso a las personas incluidas en esa invitación. Compartidlo solo con ellas. Las respuestas, indicaciones de menú y mensajes personales solo los ven los novios.</p><h3>El álbum compartido</h3><p>Cualquier persona que visite el álbum puede ver y descargar los recuerdos. El nombre que acompaña una subida no está verificado. Comparte imágenes que puedas publicar y evita datos personales de otras personas.</p><h3>¿Quieres retirar algo?</h3><p>Puedes avisar a los novios desde cada recuerdo. También puedes pedirles que corrijan tus datos o retiren tus respuestas y archivos.</p><p>La web utiliza cookies necesarias para recordar tu invitación y las subidas. No incorpora publicidad ni seguimiento comercial.</p><button className="solid-btn" onClick={()=>setPrivacy(false)}>Entendido <Check size={17}/></button></div></Modal>}
   {manual&&<Modal label="Encontrar tu invitación" onClose={()=>setManual(false)}><InvitationAccess initialError={entryError} onOpened={invitationOpened}/></Modal>}
   {passOpen&&<Modal label="Tu pase personal" onClose={()=>setPassOpen(false)}><GuestPass notify={notify} onQr={(url,title)=>{setPassOpen(false);setQr({url,title});}}/></Modal>}

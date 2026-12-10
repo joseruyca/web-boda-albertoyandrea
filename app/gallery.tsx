@@ -51,15 +51,12 @@ export default function Gallery({person,demo,notify,showQr,onBusyChange}:{person
  async function saveMemory(changes:any){if(!editing)return;if(!demo)await albumRequest('album/media/'+editing.id,'PATCH',changes);setItems(rows=>rows.map(m=>m.id===editing.id?{...m,...changes}:m));setAlbumVersion(v=>v+1);notify('Recuerdo actualizado. El original se conserva.');}
  async function report(id:string,reason:string){if(demo){notify('Aviso de prueba: no se ha enviado.');return;}try{await requestJSON('/api/media/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,reason})});}catch(error){notify((error as Error).message);throw error;}notify('Aviso enviado a los novios.');}
  return <section className={'gallery-scene content-scene hb-gallery album-simple '+styles.albumPage}>
-  <header className={styles.albumCover}>
-    <div className={styles.albumTitle}>
-      <p className={styles.overline}>El álbum de la boda</p>
-      <h1>Nuestros <em>recuerdos.</em></h1>
-    </div>
-    <img className={styles.cameraPrint} src="/assets/camara-de-campo.webp" width="360" height="240" alt=""/>
-    <div className={styles.albumActions}>
-      <button className={styles.coverButton} onClick={()=>setDetails(true)}><Plus size={17} aria-hidden="true"/>{pending?'Añadir más recuerdos':'Subir fotos y vídeos'}</button>
-      <button className={styles.shareButton} aria-label="Compartir QR" onClick={()=>showQr({url:location.origin+'/#gallery',title:'El álbum de Andrea y Alberto'})}><QrCode size={16} aria-hidden="true"/> QR</button>
+  <header className="story-album-lead" data-reveal="letter">
+    <img src="/assets/papel/camara.webp" width="410" height="273" alt="" loading="lazy" decoding="async"/>
+    <div><h2 className="story-heading">Nuestros recuerdos</h2><p>La boda, también desde vuestros ojos.</p></div>
+    <div className="story-album-actions">
+      <button className="story-action" onClick={()=>setDetails(true)}><Plus size={16}/>{pending?'Añadir más recuerdos':'Subir fotos y vídeos'}</button>
+      <button className="story-next" aria-label="Compartir QR" onClick={()=>showQr({url:location.origin+'/#gallery',title:'El álbum de Andrea y Alberto'})}><QrCode size={16}/> QR</button>
     </div>
   </header>
   {person.preview&&<button className="underline-link" onClick={async()=>{try{const r=await api('preview');showQr({url:location.origin+'/#preview='+encodeURIComponent(r.token)+'&view=gallery',title:'QR de prueba del álbum'});}catch(e){notify((e as Error).message);}}}>Probar el QR en otro móvil <QrCode size={15}/></button>}
