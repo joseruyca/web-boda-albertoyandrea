@@ -48,7 +48,7 @@ export default function Journey({config, guest, responded, onGo}: {
     <div className="story-hero-inner">
       <header className="story-hero-heading" data-reveal="title">
         <p className="story-kicker">Cáceres <span>·</span> {year}</p>
-        <h1>{first}{second && <>{' '}<i>&amp;</i>{' '}{second}</>}</h1>
+        <h1>{first}{second && <>{' '}<span><i>&amp;</i>{'\u00a0'}{second}</span></>}</h1>
       </header>
       <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios muestran el día y el mes de la boda">
         <img src="/assets/papel/novios.webp" width="660" height="990" alt="" fetchPriority="high"/>

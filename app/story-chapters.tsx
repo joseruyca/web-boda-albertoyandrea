@@ -80,13 +80,18 @@ export function NearAlbum({eager, children}: {eager: boolean; children: ReactNod
 
 /** A drawn garland joins the pages, including when motion is disabled. */
 export function Garland() {
-  const lamps = [[24,10],[80,20],[138,28],[197,32],[259,34],[321,33],[382,29],[441,22],[499,14],[545,6]];
+  const lamps = [24,80,138,197,259,321,382,441,499,545];
   return <div className="story-garland" aria-hidden="true"><svg width="570" height="66" viewBox="0 0 570 66" fill="none">
-    <path d="M-8 2 Q 276 68 578 -2" stroke="currentColor" strokeWidth="1.6"/>
-    {lamps.map(([x,y], i) => <g key={x} transform={'translate('+x+' '+y+') rotate('+((i-4.5)*2.5)+')'}>
+    <path d="M3 3 Q285 67 567 3" stroke="currentColor" strokeWidth="1.5"/>
+    <circle cx="3" cy="3" r="2" fill="currentColor"/><circle cx="567" cy="3" r="2" fill="currentColor"/>
+    {lamps.map((x, i) => {
+      const t = (x - 3) / 564;
+      const y = 3 + 128 * t * (1 - t);
+      return <g key={x} transform={'translate('+x+' '+y+') rotate('+((i-4.5)*2.5)+')'}>
       <path d="M0 0v5m-2.4 1h4.8" stroke="currentColor" strokeWidth="1.3"/>
       <path d="M-2.4 8c-5.2 6.7-2 11.6 2.4 11.6S7.5 14.7 2.4 8z" fill="#e8cd81" stroke="currentColor" strokeWidth="1.1"/>
       <path d="m-8 15-2 .6m18-.6 2 .6M0 23v2" stroke="currentColor" strokeLinecap="round" opacity=".58"/>
-    </g>)}
+      </g>;
+    })}
   </svg></div>;
 }

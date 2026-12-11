@@ -17,9 +17,28 @@ export default function RSVP({invitation:inv,demo,config,onSaved,openInvite,onGo
  useEffect(()=>{const dirty=touched&&!done;onDirtyChange?.(dirty);const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};if(dirty)window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[touched,done,onDirtyChange]);
  useEffect(()=>()=>{onDirtyChange?.(false);},[]);
  const any=attending.some(v=>v===true),allAttending=attending.length>0&&attending.every(v=>v===true);
- function move(next:number){setError('');if(next>0&&attending.some(v=>v===null)){setError('Indica si asiste cada persona antes de continuar.');return;}setStep(next);requestAnimationFrame(()=>{heading.current?.focus({preventScroll:true});if(matchMedia('(max-width:700px)').matches)heading.current?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});});}
+ function focusReply(sourceHash:string, saved=false) {
+  requestAnimationFrame(() => {
+   const target=heading.current;
+   const chapter=target?.closest('#rsvp');
+   if (!target || !chapter || location.hash!==sourceHash) return;
+   if (document.activeElement!==document.body && !chapter.contains(document.activeElement)) return;
+   const bounds=chapter.getBoundingClientRect();
+   if (bounds.bottom<=0 || bounds.top>=window.innerHeight) return;
+   target.focus({preventScroll:true});
+   const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+   if (saved) chapter.scrollIntoView({behavior,block:'start'});
+   else if (matchMedia('(max-width:700px)').matches) target.scrollIntoView({behavior,block:'start'});
+  });
+ }
+ function move(next:number) {
+  setError('');
+  if(next>0&&attending.some(v=>v===null)){setError('Indica si asiste cada persona antes de continuar.');return;}
+  setStep(next);
+  focusReply(location.hash);
+ }
  function patch(index:number,value:Partial<Diet>){setDietary(rows=>rows.map((row,i)=>i===index?{...row,...value}:row));}
- async function submit(){if(!inv)return;setError('');setBusy(true);try{const response=normalizeRsvp({attending,dietary,allergies:legacy,bus,note},inv.guests.length);if(demo)localStorage.setItem(storageKey,JSON.stringify(response));else await requestJSON('/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(response)});setDietary(response.dietary);setBus(response.bus);setLegacy(response.allergies);setTouched(false);setDone(true);if(!demo)onSaved().catch(()=>{});requestAnimationFrame(()=>heading.current?.focus());}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function submit(){if(!inv)return;const sourceHash=location.hash;setError('');setBusy(true);try{const response=normalizeRsvp({attending,dietary,allergies:legacy,bus,note},inv.guests.length);if(demo)localStorage.setItem(storageKey,JSON.stringify(response));else await requestJSON('/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(response)});setDietary(response.dietary);setBus(response.bus);setLegacy(response.allergies);setTouched(false);setDone(true);if(!demo)onSaved().catch(()=>{});focusReply(sourceHash,true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  if(!inv)return <div className="story-rsvp-locked" data-reveal="letter">
    <MailOpen size={31} strokeWidth={1.1} aria-hidden="true"/>
    <h2 className="story-heading">¿Nos acompañas?</h2>
