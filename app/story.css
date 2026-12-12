@@ -30,7 +30,7 @@
 .wedding.scroll-edition :is(button,a,summary):focus-visible { outline: 2px solid #686d32; outline-offset: 4px; }
 .story-bar {
   position: sticky; inset: 0 0 auto; z-index: 20; height: var(--story-bar-height);
-  background: #faf8eef5; border-bottom: 1px solid #a7a48b6b;
+  background: #faf8ee; border-bottom: 1px solid #a7a48b6b;
 }
 .story-bar-inner { width: min(100% - 44px, 65rem); height: 100%; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .story-brand,.story-menu-button { min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--story-ink); }
@@ -59,28 +59,30 @@
 .story-center-head { text-align: center; margin: 0 0 clamp(24px,3vw,34px); }
 .story-center-head .story-kicker,.story-programme-copy .story-kicker { margin-bottom: 8px; }
 
-/* Two illustrated date cards are typeset on top of the original blank drawing. */
+/* The signs stay anchored to the drawing as a single square at every screen size. */
 .story-hero { position: relative; }
-.story-hero-inner { width: min(100% - 64px, 57rem); margin-inline: auto; padding: clamp(34px,6svh,70px) 12px clamp(23px,3.8svh,48px); display: grid; grid-template: 'heading drawing' auto 'greeting drawing' auto / minmax(0,1.12fr) minmax(0,.88fr); align-content: center; column-gap: clamp(22px,6.2vw,90px); }
+.story-hero-inner { width: min(100% - 64px, 59rem); margin-inline: auto; padding: clamp(34px,6svh,70px) 12px clamp(23px,3.8svh,48px); display: grid; grid-template: 'heading drawing' auto 'greeting drawing' auto / minmax(0,1.08fr) minmax(0,.92fr); align-content: center; column-gap: clamp(20px,4.2vw,68px); }
 .story-hero-heading { grid-area: heading; text-align: center; align-self: end; }
 .story-hero-heading h1 { margin: 10px -8px 0; font: 400 clamp(46px,4.7vw,65px)/1.16 var(--story-script); color: var(--story-ink); letter-spacing: -.05em; }
 .story-hero-heading h1 i { font: italic .68em/1 var(--serif); color: var(--story-olive); }
-.story-cover-picture { position: relative; grid-area: drawing; container-type: inline-size; align-self: center; justify-self: center; width: min(100%, 49svh, 21.5rem); margin: 0; }
-.story-cover-picture > img { display: block; width: 100%; height: auto; }
+.story-cover-picture { position: relative; grid-area: drawing; container-type: inline-size; align-self: center; justify-self: center; width: min(100%, 52svh, 24.5rem); margin: 0; }
+.story-cover-picture > img, .story-signoff > img { display:block; width:100%; height:auto; }
+.story-couple-ink { display:block; width:100%; height:100%; position:absolute; inset:0; pointer-events:none; color:var(--story-olive); }
+.story-inscription { stroke-width:1.35; }
 .story-card-day,.story-card-month {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 35%;
-  height: 31%;
+  width: 32%;
+  height: 30%;
   pointer-events: none;
   color: #575e31;
-  font: italic 500 26cqi/1 var(--serif);
-  letter-spacing: -.075em;
+  font: italic 500 22.8cqi/1 var(--serif);
+  letter-spacing: -.06em;
   font-variant-numeric: lining-nums;
 }
-.story-card-day { left: 10%; top: 4.1%; transform: rotate(-2.2deg); }
-.story-card-month { left: 53.1%; top: 4.8%; transform: rotate(3deg); }
+.story-card-day { left: 15.75%; top: 5.3%; transform: rotate(-3deg); }
+.story-card-month { left: 50.85%; top: 5.35%; transform: rotate(5.1deg); }
 .story-card-day b,.story-card-month b { font: inherit; }
 .story-greeting { grid-area: greeting; align-self: start; text-align: center; }
 .story-main .story-announcement { color: var(--story-olive); font-size: clamp(34px,3.6vw,48px); margin: 10px 0 4px; }
@@ -105,19 +107,33 @@
   text-align: center;
 }
 .story-eve { padding-block: clamp(44px,6vw,84px); }
-.story-programme { border-top: 1px solid var(--story-rule); }
-.story-programme:has(.story-programme-copy:only-child) { grid-template-columns: 1fr; }
+.story-programme:not(:has(.story-table-group)) { grid-template-columns:1fr; }
+.story-rings { width:min(90%,50rem); margin:-10px auto 0; display:flex; align-items:center; gap:16px; color:var(--story-olive); }
+.story-rings::before,.story-rings::after { content:''; flex:1; height:1px; background:var(--story-rule); }
+.story-rings svg { width:56px; height:34px; }
+.story-reply-mark { display:block; width:72px; height:auto; margin:0 auto 8px; color:var(--story-olive); }
 .story-toast img { display: block; width: min(100%, 19rem); height: auto; margin: auto; }
 .story-eve-copy .story-kicker { margin-bottom: 8px; }
 .story-event-place { margin: 8px auto 0; max-width: 22ch; font: 500 clamp(23px,2.25vw,30px)/1.15 var(--serif); text-wrap: balance; }
 .story-event-time { margin: 9px auto 6px; color: var(--story-olive); font: italic 600 1.52rem/1.3 var(--serif); font-variant-numeric: lining-nums; }
 .story-day-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; }
-.story-time-note { max-width: 30ch; margin: 10px auto 8px; }
+.story-time-note { max-width: 26ch; margin: 6px auto 10px; text-wrap:balance; }
 .story-details h3 { margin: 4px 0; color: var(--story-olive); font: 400 clamp(31px,3vw,41px)/1.15 var(--story-script); }
 .story-table-group { width:100%; min-width:0; }
 .story-table { position:relative; isolation:isolate; display:grid; aspect-ratio: 800/1000; container-type:inline-size; width: min(100%,25.5rem); margin:0 auto; }
-.story-table img { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
-.story-table img { mask-image:radial-gradient(ellipse 29% 56% at 50% 58%,transparent 55%,#000 85%); }
+.story-table img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:-1;
+  /* Keep the tabletop clear for live type, including the hand and shoe on the left. */
+  mask-image:
+    linear-gradient(to right,#000 22.3%,transparent 24.8% 69.8%,#000 72.4%),
+    linear-gradient(to bottom,#000 15.2%,transparent 17.4% 94%,#000 97%),
+    radial-gradient(ellipse 4.8% 4% at 24.4% 38.6%,#000 80%,transparent),
+    radial-gradient(ellipse 9% 7% at 24% 94%,#000 84%,transparent);
+}
 .story-table ol { list-style:none; padding:0; margin:22cqi auto 6.5cqi; width:43%; display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; text-align:center; }
 .story-table li,.story-extra-times li { min-width:0; padding:0; margin:0; color:var(--story-ink); }
 .story-table li + li::before { content:'✦'; display:block; font-size:8px; line-height:1; margin:0 0 5px; color:#8c895b; }
@@ -226,19 +242,18 @@
 .story-pictures img { display:block; max-width:100%; max-height:55svh; margin:auto; }
 .story-pictures figcaption { margin-top:.75rem; font-size:1.15rem; }
 .story-farewell { max-width:47rem; margin:auto; padding:clamp(26px,4.5vw,56px) 22px 40px; text-align:center; }
-.story-signoff { position:relative; margin:0 auto 20px; width:min(75vw,16.75rem); container-type:inline-size; }
-.story-signoff>img { display:block; width:100%; height:auto; }
+.story-signoff { position:relative; margin:0 auto 20px; width:min(100%,46svh,21.5rem); container-type:inline-size; }
 .story-signoff .story-signature {
   position:absolute;
-  top:23.6%;
-  left:49.4%;
+  top:18.8%;
+  left:47.55%;
   transform:translate(-50%,-50%);
-  width:76%;
-  font:italic 500 7.6cqi/1.22 var(--serif);
+  width:52%;
+  font:italic 500 5.5cqi/1.3 var(--serif);
   color:var(--story-olive);
   margin:0;
 }
-.story-signature span { display:block; font:400 9.1cqi/1.2 var(--story-script); letter-spacing:-.04em; }
+.story-signature span { display:block; font:400 6.85cqi/1.25 var(--story-script); letter-spacing:-.04em; }
 .story-thanks { max-width:34ch; font-size:1.15rem; margin:10px auto 12px; }
 .scroll-edition .site-menu { max-height:85svh; overflow-y:auto; }
 .story-main [id^=postal-] { scroll-margin-top:calc(var(--story-bar-height) + 12px); }
@@ -247,13 +262,17 @@
   .wedding.herbarium-edition.scroll-edition { --story-bar-height:52px; }
   .story-bar-inner { width:calc(100% - 32px); gap:8px; }
   .story-nav { display:none; }
-  .story-pocket-date { display:block; font-size:10px; }
+  .story-pocket-date { display:block; text-align:center; font-size:10px; }
+  .story-signoff { width:min(100%,43svh,320px); }
+  .story-rings { gap:10px; }
+  .story-rings svg { width:46px; }
+  .story-reply-mark { width:62px; }
   .story-menu-button { gap:4px; font-size:.78rem; min-width:56px; }
   .story-brand .aa-monogram { width:33px; height:23px; }
   .story-brand { justify-content:flex-start; min-width:56px; }
   .story-hero-inner { width:100%; max-width:31rem; padding:clamp(17px,3.3svh,32px) 20px 20px; grid-template:'heading' auto 'drawing' auto 'greeting' auto / minmax(0,1fr); gap:0; }
   .story-hero-heading h1 { font-size:clamp(40px,10.6vw,56px); margin:4px 0 0; }
-  .story-cover-picture { width:min(67vw,31svh,265px); margin:18px auto 9px; }
+  .story-cover-picture { width:min(78vw,34.5svh,308px); margin:10px auto 14px; }
   .story-main .story-announcement { font-size:clamp(33px,8.5vw,45px); margin:5px 0 4px; }
   .story-greeting > time { font-size:17px; }
   .story-heart-rule { margin:13px auto 10px; }
@@ -266,8 +285,8 @@
   .story-gift { padding-block:15px 40px; }
   .story-eve { gap:16px; }
   .story-toast img { width:min(54vw,202px); }
-  .story-time-note { font-size:1.09rem; max-width:30ch; }
-  .story-table { max-width:23rem; }
+  .story-time-note { font-size:1.12rem; max-width:26ch; }
+  .story-table { max-width:min(23rem,max(300px,40svh)); }
   .story-day-links { gap:0 8px; }
   .story-day-links .story-next { font-size:.84rem; padding-inline:2px; gap:6px; }
   .story-keepsakes { max-width:29rem; grid-template-columns:minmax(0,1fr); gap:33px; }
@@ -285,10 +304,17 @@
   .story-return { padding-top:5px; }
 }
 @media (max-width:360px) {
-  .story-cover-picture { width:min(62vw,28.5svh); margin:12px auto 6px; }
+  .story-cover-picture { width:min(71vw,30.5svh); margin:8px auto 10px; }
   .story-hero-actions .story-action { padding-inline:13px; }
   .story-hero-actions { gap:1px 9px; }
   .story-table ol { gap:4px; }
+}
+@media (max-width:760px) and (max-height:710px) {
+  .story-hero-inner { padding-block:14px; }
+  .story-hero-heading h1 { font-size:38px; }
+  .story-cover-picture { width:min(75vw,31svh); }
+  .story-heart-rule { margin:9px auto; }
+  .story-hero-actions { margin-top:7px; }
 }
 @media (min-width:761px) and (max-height:680px) {
   .story-hero-inner { padding-block:22px 13px; }
@@ -301,7 +327,7 @@
   .wedding.scroll-edition { --story-ease:cubic-bezier(.16,.76,.26,1); }
   .scroll-edition:not(.is-unfolding) .story-main [data-reveal]:not(.is-revealed):not(:focus-within) { opacity:0; }
   .wedding.scroll-edition .story-main [data-reveal].is-revealed { animation:story-rise .82s var(--story-ease) backwards; }
-  .wedding.scroll-edition .story-main :is([data-reveal=lights],[data-reveal=event],[data-reveal=count],[data-reveal=keepsake]).is-revealed { animation:none; }
+  .wedding.scroll-edition .story-main :is([data-reveal=lights],[data-reveal=event],[data-reveal=count],[data-reveal=keepsake],[data-reveal=rings]).is-revealed { animation:none; }
   .story-main .is-revealed:is([data-reveal=title],[data-reveal=event],[data-reveal=count]) :is(h1,h2),
   .story-main [data-reveal=keepsake].is-revealed h2 { animation:story-write 1.07s .08s var(--story-ease) backwards; }
   .story-main :is([data-reveal=event],[data-reveal=keepsake]).is-revealed > :not(h2,img) { animation:story-rise .87s .19s var(--story-ease) backwards; }
@@ -328,9 +354,36 @@
   .story-count>div:nth-child(3) { --count-delay:.24s; }
   .story-count>div:nth-child(4) { --count-delay:.36s; }
   .is-revealed .story-count>div { animation:story-rise .75s var(--count-delay,0s) var(--story-ease) backwards; }
+  .story-pocket-date { animation:story-chapter-label .32s ease-out; }
+  .story-main .is-revealed .story-ink-line {
+    stroke-dasharray:1;
+    animation:story-string .62s .5s ease-out backwards;
+  }
+  .story-main .is-revealed .story-ink-pop {
+    transform-box:fill-box;
+    transform-origin:50% 80%;
+    animation:story-pop .66s .7s var(--story-ease) backwards;
+  }
+  .story-main .story-rings.is-revealed .story-ink-line { animation-delay:.1s; }
+  .story-main .story-rings.is-revealed .story-ink-line + .story-ink-line { animation-delay:.36s; }
+  .story-main .story-cover-picture.is-revealed .story-ink-pop { animation-delay:1s; }
+  .wedding.scroll-edition .story-main .story-signoff.is-revealed {
+    transform-origin:47% 97%;
+    animation:story-dance 1.1s var(--story-ease) backwards;
+  }
+  .story-main .story-signoff.is-revealed .story-inscription { animation-delay:1.12s; }
   .story-signoff.is-revealed .story-signature span { animation:story-write 1.14s .45s var(--story-ease) backwards; }
   .story-main .story-action { transition:background .18s ease, transform .15s ease; }
   .story-main .story-action:active { transform:translateY(1px); }
+  @keyframes story-chapter-label { from { opacity:.24; translate:0 3px; } }
+  @keyframes story-dance {
+    from { opacity:0; translate:-8px 18px; rotate:-6deg; }
+    60% { rotate:1.3deg; }
+  }
+  @keyframes story-pop {
+    from { opacity:0; translate:0 5px; scale:.53; rotate:-10deg; }
+    62% { opacity:1; scale:1.1; rotate:3deg; }
+  }
   @keyframes story-rise { from { opacity:0; translate:0 31px; } }
   @keyframes story-write {
     from { clip-path:inset(-35% 110% -35% -12%); }

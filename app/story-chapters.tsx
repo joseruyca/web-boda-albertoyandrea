@@ -28,6 +28,11 @@ export function visitChapter(id: Chapter, smooth: boolean) {
   else section.scrollIntoView({block: 'start', behavior});
 }
 
+const pocketLabels = {
+  prewedding:'La preboda', day:'La boda', venue:'Cómo llegar', rsvp:'Asistencia',
+  details:'Regalo y álbum', gift:'Un detalle', gallery:'El álbum'
+};
+
 type NavigationProps = {onGo: (id: Chapter) => void; hasPrewedding: boolean};
 
 export function ChapterLink({id, onGo, children, className, current}: {
@@ -52,10 +57,11 @@ export function ChapterLinks({active, onGo, hasPrewedding}: NavigationProps & {a
 export function StoryHeader({date, enabled, onGo, onMenu, page, hasPrewedding}: NavigationProps & {
   date: string; enabled: boolean; onMenu: () => void; page?: 'gallery' | 'gift';
 }) {
-  const [active, setActive] = useState<Chapter>('invitation');
+  const [active, setActive] = useState<Chapter | undefined>('invitation');
   useEffect(() => {
     if (!enabled || page) return;
     const sections = document.querySelectorAll<HTMLElement>('.story-book > section');
+    const end = document.querySelector<HTMLElement>('.story-farewell');
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -64,7 +70,8 @@ export function StoryHeader({date, enabled, onGo, onMenu, page, hasPrewedding}: 
       sections.forEach(section => {
         if (section.getBoundingClientRect().top <= line) current = section.id as Chapter;
       });
-      setActive(current);
+      const atFarewell=end && end.getBoundingClientRect().top <= window.innerHeight * .55;
+      setActive(atFarewell ? undefined : current);
     };
     const queue = () => { if (!frame) frame = requestAnimationFrame(update); };
     window.addEventListener('scroll', queue, {passive: true});
@@ -72,11 +79,14 @@ export function StoryHeader({date, enabled, onGo, onMenu, page, hasPrewedding}: 
     update();
     return () => {cancelAnimationFrame(frame); window.removeEventListener('scroll', queue); window.removeEventListener('resize', queue);};
   }, [enabled, page, hasPrewedding]);
+  const current=page || active;
   return <header className="story-bar"><div className="story-bar-inner">
     <button className="story-brand" onClick={() => onGo('invitation')} aria-label="Volver a la invitación"><Monogram/></button>
-    <time className="story-pocket-date" dateTime={date}>{date.split('-').reverse().join(' · ')}</time>
+    <div key={current || 'farewell'} className="story-pocket-date">
+      {!current || current==='invitation' ? <time dateTime={date}>{date.split('-').reverse().join(' · ')}</time> : pocketLabels[current]}
+    </div>
     <nav className="story-nav" aria-label="Secciones de la invitación">
-      <ChapterLinks active={page || active} onGo={onGo} hasPrewedding={hasPrewedding}/>
+      <ChapterLinks active={current} onGo={onGo} hasPrewedding={hasPrewedding}/>
     </nav>
     <button className="story-menu-button" onClick={onMenu} aria-label="Abrir índice y menú" aria-haspopup="dialog"><Menu size={18}/><span>Índice</span></button>
   </div></header>;

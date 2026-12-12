@@ -3,6 +3,7 @@ import {useEffect, useRef, useState} from 'react';
 import {ArrowDown, ArrowRight, ArrowUp, Heart} from 'lucide-react';
 import {weddingPhase, type WeddingConfig} from './config';
 import {programmeDate} from '../lib/programme.mjs';
+import {CoupleInk} from './story-ink';
 import {Garland, type Chapter} from './story-chapters';
 
 type Destination = Exclude<Chapter,'invitation'>;
@@ -49,10 +50,11 @@ export default function Journey({config, guest, responded, onGo}: {
         <p className="story-kicker">Cáceres <span>·</span> {year}</p>
         <h1>{first}{second && <>{' '}<span><i>&amp;</i>{'\u00a0'}{second}</span></>}</h1>
       </header>
-      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios muestran el día y el mes de la boda">
-        <img src="/assets/papel/novios.webp" width="746" height="797" alt="" fetchPriority="high"/>
+      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios, abrazados, muestran el día y el mes de la boda">
+        <img src="/assets/papel/novios.webp" width="900" height="900" alt="" fetchPriority="high"/>
         <span className="story-card-day" aria-hidden="true"><b>{day}</b></span>
         <span className="story-card-month" aria-hidden="true"><b>{month}</b></span>
+        <CoupleInk/>
       </figure>
       <div className="story-greeting" data-reveal="letter">
         <p className="story-announcement">¡Nos casamos!</p>
@@ -72,7 +74,8 @@ export default function Journey({config, guest, responded, onGo}: {
 export function Farewell({config, onTop}: {config: WeddingConfig; onTop: () => void}) {
   return <footer className="story-farewell">
     <div className="story-signoff" data-reveal="heart">
-      <img src="/assets/papel/despedida.webp" alt="" loading="lazy" decoding="async" width="575" height="614"/>
+      <img src="/assets/papel/despedida.webp" alt="Los novios bailan abrazados detrás de un corazón" loading="lazy" decoding="async" width="880" height="880"/>
+      <CoupleInk dance/>
       <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>
     {config.thankYou && <p className="story-thanks" data-reveal="letter">{config.thankYou}</p>}

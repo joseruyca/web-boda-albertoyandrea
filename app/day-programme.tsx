@@ -1,6 +1,7 @@
 import {ArrowDown, CalendarPlus} from 'lucide-react';
 import type {WeddingConfig, Prewedding as PreweddingConfig} from './config';
 import {weddingCalendar} from '../lib/calendar.mjs';
+import {Rings} from './story-ink';
 import {displayProgramme, programmeDate} from '../lib/programme.mjs';
 
 function saveDate(config: WeddingConfig) {
@@ -36,7 +37,7 @@ function LocationLink({place, label}: {place:'pre'|'wedding'; label:string}) {
 export function Prewedding({pre}: {pre: PreweddingConfig}) {
   const eve = programmeDate(pre.date);
   const hours = [pre.startTime, pre.endTime].filter(Boolean).join(' – ');
-  return <div className="story-chapter story-eve">
+  return <><div className="story-chapter story-eve">
     <div className="story-toast" data-reveal="toast">
       <img src="/assets/papel/brindis.webp" alt="" width="540" height="360" loading="lazy" decoding="async"/>
     </div>
@@ -47,29 +48,34 @@ export function Prewedding({pre}: {pre: PreweddingConfig}) {
       <p className="story-event-time">{hours ? hours+' h' : 'Horario por confirmar'}</p>
       <LocationLink place="pre" label="a la preboda"/>
     </div>
-  </div>;
+  </div><Rings/></>;
 }
 
 export default function DayProgramme({config}: {config: WeddingConfig}) {
   const moments = displayProgramme(config.timeline) as Moment[];
   const wedding = programmeDate(config.date);
+  const ceremonyTime = moments[0]?.time.replaceAll(' — ', ' – ');
+  const programme = moments.map((moment,i) => i===0 && ceremonyTime
+    ? {...moment, time:'', detail:moment.detail || (moment.title==='El sí, quiero' ? 'La ceremonia' : '')}
+    : moment);
   return <div className="story-chapter story-programme">
     <div className="story-programme-copy" data-reveal="event">
       {wedding && <p className="story-kicker"><time dateTime={config.date}>{wedding.weekday} {wedding.day} de {wedding.month}</time></p>}
       <h2 className="story-heading">La boda</h2>
       <p className="story-event-place">{config.venue}</p>
-      {!config.scheduleConfirmed && <p className="story-time-note">La hora de la ceremonia es orientativa y dependerá del tiempo.</p>}
+      {ceremonyTime && <p className="story-event-time">{ceremonyTime} h</p>}
+      {!config.scheduleConfirmed && <p className="story-time-note">{ceremonyTime ? 'Hora de inicio orientativa. Dependerá del tiempo.' : 'Confirmaremos la hora de la ceremonia más adelante.'}</p>}
       <div className="story-day-links">
         <button className="story-next" disabled={!wedding} onClick={() => saveDate(config)} aria-label="Guardar la fecha de la boda"><CalendarPlus size={16}/> Guardar la fecha</button>
         <LocationLink place="wedding" label="a la boda"/>
       </div>
     </div>
-    {moments.length>0 && <div className="story-table-group">
+    {programme.length>0 && <div className="story-table-group">
       <div className="story-table" data-reveal="table">
         <img src="/assets/papel/banquete.webp" alt="" width="800" height="1000" loading="lazy" decoding="async"/>
-        <ol aria-label="Programa de la boda">{moments.slice(0,4).map((moment,i) => <ProgrammeLine key={i} moment={moment}/>)}</ol>
+        <ol aria-label="Programa de la boda">{programme.slice(0,4).map((moment,i) => <ProgrammeLine key={i} moment={moment}/>)}</ol>
       </div>
-      {moments.length>4 && <ol className="story-extra-times" start={5} aria-label="Continuación del programa">{moments.slice(4).map((moment,i)=><ProgrammeLine key={i} moment={moment}/>)}</ol>}
+      {programme.length>4 && <ol className="story-extra-times" start={5} aria-label="Continuación del programa">{programme.slice(4).map((moment,i)=><ProgrammeLine key={i} moment={moment}/>)}</ol>}
     </div>}
   </div>;
 }
