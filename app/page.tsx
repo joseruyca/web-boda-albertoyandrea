@@ -5,7 +5,7 @@ import {ArrowLeft, ArrowUpRight, Check, X, Ticket, Download, QrCode, Copy, Setti
 
 import { defaults, type WeddingConfig } from './config';
 import Envelope, {useInvitationMotion} from './envelope';
-import Journey, {Countdown, Farewell, AlbumStory} from './journey';
+import Journey, {Farewell, AlbumStory} from './journey';
 import {ChapterLink, ChapterLinks, Garland, GuestPage, StoryHeader, chapterUrl, visitChapter, type Chapter, type View} from './story-chapters';
 const Gallery=dynamic(()=>import('./gallery'),{loading:()=> <div className="album-loading" role="status">Abriendo el álbum…</div>});
 import Monogram from './monogram';
@@ -150,7 +150,6 @@ export default function Wedding() {
       <section id="rsvp" tabIndex={-1} aria-label="Confirmación de asistencia"><RSVP key={inv?.id||'locked'} invitation={inv} demo={demo} config={config} onSaved={async()=>{await refresh();}} openInvite={()=>setManual(true)} onGo={go} onDirtyChange={dirty=>{rsvpDirty.current=dirty;}}/></section>
       <section id="details" tabIndex={-1} aria-label="Regalo y álbum"><Keepsakes onGo={go}/></section>
       <Garland/>
-      {config.date>=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())&&<div className="story-until" data-reveal="count"><h2 className="story-heading">Nos vemos en…</h2><Countdown date={config.date}/></div>}
       <Farewell config={config} onTop={()=>go('invitation')}/>
      </div>
     </GuestPage>

@@ -8,7 +8,7 @@ import {Garland, type Chapter} from './story-chapters';
 
 type Destination = Exclude<Chapter,'invitation'>;
 
-export function Countdown({date}: {date: string}) {
+function Countdown({date}: {date: string}) {
   const [now, setNow] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -72,14 +72,21 @@ export default function Journey({config, guest, responded, onGo}: {
 }
 
 export function Farewell({config, onTop}: {config: WeddingConfig; onTop: () => void}) {
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   return <footer className="story-farewell">
+    {config.date>=today && <div className="story-until" data-reveal="count">
+      <h2 className="story-heading">Nos vemos en…</h2>
+      <Countdown date={config.date}/>
+    </div>}
     <div className="story-signoff" data-reveal="heart">
       <img src="/assets/papel/despedida.webp" alt="Los novios bailan abrazados detrás de un corazón" loading="lazy" decoding="async" width="880" height="880"/>
       <CoupleInk dance/>
       <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>
-    {config.thankYou && <p className="story-thanks" data-reveal="letter">{config.thankYou}</p>}
-    <button className="story-next" onClick={onTop}>Volver al principio <ArrowUp size={14}/></button>
+    <div className="story-ending" data-reveal="letter">
+      {config.thankYou && <p className="story-thanks">{config.thankYou}</p>}
+      <button className="story-next" onClick={onTop}>Volver al principio <ArrowUp size={14}/></button>
+    </div>
   </footer>;
 }
 
