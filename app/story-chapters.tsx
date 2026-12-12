@@ -1,50 +1,68 @@
 'use client';
-import {useEffect, useRef, useState, type MouseEvent, type ReactNode} from 'react';
+import {useEffect, useState, type MouseEvent, type ReactNode} from 'react';
 import {Menu} from 'lucide-react';
 import Monogram from './monogram';
 
-export const chapters = [
-  {id: 'invitation', label: 'Invitación'}, {id: 'day', label: 'El día'},
-  {id: 'venue', label: 'Lugares'}, {id: 'gift', label: 'Regalo'},
-  {id: 'rsvp', label: 'Confirmar'}, {id: 'gallery', label: 'Álbum'}
+const chapters = [
+  {id: 'invitation', label: 'Invitación'}, {id: 'prewedding', label: 'Preboda'},
+  {id: 'day', label: 'Boda'}, {id: 'venue', label: 'Cómo llegar'},
+  {id: 'rsvp', label: 'Confirmar'}, {id: 'gift', label: 'Regalo'},
+  {id: 'gallery', label: 'Álbum'}
 ] as const;
-export type Chapter = typeof chapters[number]['id'];
+export type Chapter = typeof chapters[number]['id'] | 'details';
+export type View = Chapter | 'admin';
+
+export function chapterUrl(view: View) {
+  if (view === 'gallery') return '/album';
+  if (view === 'gift') return '/regalo';
+  return '/#' + view;
+}
 
 export function visitChapter(id: Chapter, smooth: boolean) {
   const section = document.getElementById(id);
   if (!section) return;
   const animate = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const behavior = animate ? 'smooth' : 'instant';
   section.focus({preventScroll: true});
-  if (id === 'invitation') window.scrollTo({top: 0, behavior: animate ? 'smooth' : 'instant'});
-  else section.scrollIntoView({block: 'start', behavior: animate ? 'smooth' : 'instant'});
+  if (id === 'invitation' || id === 'gallery' || id === 'gift') window.scrollTo({top: 0, behavior});
+  else section.scrollIntoView({block: 'start', behavior});
 }
 
-export function ChapterLinks({active, onGo}: {active?: Chapter; onGo: (id: Chapter) => void}) {
-  function follow(event: MouseEvent<HTMLAnchorElement>, id: Chapter) {
+type NavigationProps = {onGo: (id: Chapter) => void; hasPrewedding: boolean};
+
+export function ChapterLink({id, onGo, children, className, current}: {
+  id: Chapter; onGo: (id: Chapter) => void; children: ReactNode; className?: string; current?: boolean;
+}) {
+  function follow(event: MouseEvent<HTMLAnchorElement>) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     onGo(id);
   }
+  return <a className={className} href={chapterUrl(id)} aria-current={current ? 'location' : undefined}
+    onClick={follow}>{children}</a>;
+}
+
+export function ChapterLinks({active, onGo, hasPrewedding}: NavigationProps & {active?: Chapter}) {
   return <>{chapters.map(({id, label}) =>
-    <a key={id} href={'#'+id} aria-current={active === id ? 'location' : undefined}
-      onClick={event => follow(event, id)}>{label}</a>
+    id === 'prewedding' && !hasPrewedding ? null :
+      <ChapterLink key={id} id={id} current={active === id} onGo={onGo}>{label}</ChapterLink>
   )}</>;
 }
 
-export function StoryHeader({date, enabled, onGo, onMenu}: {
-  date: string; enabled: boolean; onGo: (id: Chapter) => void; onMenu: () => void;
+export function StoryHeader({date, enabled, onGo, onMenu, page, hasPrewedding}: NavigationProps & {
+  date: string; enabled: boolean; onMenu: () => void; page?: 'gallery' | 'gift';
 }) {
   const [active, setActive] = useState<Chapter>('invitation');
   useEffect(() => {
-    if (!enabled) return;
-    const sections = chapters.map(({id}) => document.getElementById(id));
+    if (!enabled || page) return;
+    const sections = document.querySelectorAll<HTMLElement>('.story-book > section');
     let frame = 0;
     const update = () => {
       frame = 0;
       const line = Math.min(185, window.innerHeight * .3);
       let current: Chapter = 'invitation';
-      sections.forEach((section, index) => {
-        if (section && section.getBoundingClientRect().top <= line) current = chapters[index].id;
+      sections.forEach(section => {
+        if (section.getBoundingClientRect().top <= line) current = section.id as Chapter;
       });
       setActive(current);
     };
@@ -53,41 +71,34 @@ export function StoryHeader({date, enabled, onGo, onMenu}: {
     window.addEventListener('resize', queue);
     update();
     return () => {cancelAnimationFrame(frame); window.removeEventListener('scroll', queue); window.removeEventListener('resize', queue);};
-  }, [enabled]);
+  }, [enabled, page, hasPrewedding]);
   return <header className="story-bar"><div className="story-bar-inner">
     <button className="story-brand" onClick={() => onGo('invitation')} aria-label="Volver a la invitación"><Monogram/></button>
     <time className="story-pocket-date" dateTime={date}>{date.split('-').reverse().join(' · ')}</time>
-    <nav className="story-nav" aria-label="Secciones de la invitación"><ChapterLinks active={active} onGo={onGo}/></nav>
+    <nav className="story-nav" aria-label="Secciones de la invitación">
+      <ChapterLinks active={page || active} onGo={onGo} hasPrewedding={hasPrewedding}/>
+    </nav>
     <button className="story-menu-button" onClick={onMenu} aria-label="Abrir índice y menú" aria-haspopup="dialog"><Menu size={18}/><span>Índice</span></button>
   </div></header>;
 }
 
-/** Reserve the album's anchor before fetching its interactive controls. Once opened it stays mounted. */
-export function NearAlbum({eager, children}: {eager: boolean; children: ReactNode}) {
-  const root = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(eager);
-  useEffect(() => {
-    if (seen) return;
-    if (eager || !('IntersectionObserver' in window)) {setSeen(true); return;}
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {setSeen(true); observer.disconnect();}
-    }, {rootMargin:'500px 0px'});
-    if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, [eager, seen]);
-  return <div ref={root} className="story-album-slot">{eager || seen ? children : <div className="story-album-placeholder" aria-hidden="true"/>}</div>;
+/** Keep drafts and outgoing uploads alive when the guest changes pages. */
+export function GuestPage({visible, children}: {visible: boolean; children: ReactNode}) {
+  const [visited, setVisited] = useState(visible);
+  useEffect(() => { if (visible) setVisited(true); }, [visible]);
+  return visible || visited ? <div hidden={!visible}>{children}</div> : null;
 }
 
 /** A drawn garland joins the pages, including when motion is disabled. */
 export function Garland() {
   const lamps = [24,80,138,197,259,321,382,441,499,545];
-  return <div className="story-garland" aria-hidden="true"><svg width="570" height="66" viewBox="0 0 570 66" fill="none">
-    <path d="M3 3 Q285 67 567 3" stroke="currentColor" strokeWidth="1.5"/>
+  return <div className="story-garland" data-reveal="lights" aria-hidden="true"><svg width="570" height="66" viewBox="0 0 570 66" fill="none">
+    <path pathLength="1" d="M3 3 Q285 67 567 3" stroke="currentColor" strokeWidth="1.5"/>
     <circle cx="3" cy="3" r="2" fill="currentColor"/><circle cx="567" cy="3" r="2" fill="currentColor"/>
     {lamps.map((x, i) => {
       const t = (x - 3) / 564;
       const y = 3 + 128 * t * (1 - t);
-      return <g key={x} transform={'translate('+x+' '+y+') rotate('+((i-4.5)*2.5)+')'}>
+      return <g key={x} style={{animationDelay:(.24+i*.063)+'s'}} transform={'translate('+x+' '+y+') rotate('+((i-4.5)*2.5)+')'}>
       <path d="M0 0v5m-2.4 1h4.8" stroke="currentColor" strokeWidth="1.3"/>
       <path d="M-2.4 8c-5.2 6.7-2 11.6 2.4 11.6S7.5 14.7 2.4 8z" fill="#e8cd81" stroke="currentColor" strokeWidth="1.1"/>
       <path d="m-8 15-2 .6m18-.6 2 .6M0 23v2" stroke="currentColor" strokeLinecap="round" opacity=".58"/>

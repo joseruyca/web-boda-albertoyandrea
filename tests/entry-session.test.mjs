@@ -29,3 +29,11 @@ test('Un corte de red o un error del servicio no se presenta como invitación in
  for(const status of [400,401,403,404,410])assert.equal(isRejectedInvitation({status}),true);
 });
 test('Lugar y cena admite un enlace directo sin exigir invitación',()=>{assert.deepEqual(parseEntry('#venue'),{view:'venue',session:null,personal:false});});
+
+test('Las páginas del álbum y del regalo admiten enlaces antiguos y nuevos',()=>{
+ for(const [path,view] of [['/album','gallery'],['/regalo','gift']]){
+  assert.deepEqual(parseEntry('',path),parseEntry('#'+view));
+  assert.equal(parseEntry('#i=personal&view='+view).view,view);
+ }
+ assert.equal(parseEntry('#prewedding').view,'prewedding');
+});

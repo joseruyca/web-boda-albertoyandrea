@@ -1,5 +1,5 @@
 import {ArrowDown, CalendarPlus} from 'lucide-react';
-import type {WeddingConfig} from './config';
+import type {WeddingConfig, Prewedding as PreweddingConfig} from './config';
 import {weddingCalendar} from '../lib/calendar.mjs';
 import {displayProgramme, programmeDate} from '../lib/programme.mjs';
 
@@ -22,18 +22,47 @@ function ProgrammeLine({moment}: {moment: Moment}) {
   </li>;
 }
 
-export default function DayProgramme({config, onDirections}: {config: WeddingConfig; onDirections: () => void}) {
-  const pre = config.prewedding;
-  const moments = displayProgramme(config.timeline) as Moment[];
-  const hours = [pre.startTime, pre.endTime].filter(Boolean).join(' – ');
-  const wedding = programmeDate(config.date);
+function LocationLink({place, label}: {place:'pre'|'wedding'; label:string}) {
+  return <a className="story-next" href={'#postal-'+place} onClick={event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+    const target=document.getElementById('postal-'+place);
+    if(!target) return;
+    event.preventDefault();
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }}>Cómo llegar {label}<ArrowDown size={14}/></a>;
+}
+
+export function Prewedding({pre}: {pre: PreweddingConfig}) {
   const eve = programmeDate(pre.date);
+  const hours = [pre.startTime, pre.endTime].filter(Boolean).join(' – ');
+  return <div className="story-chapter story-eve">
+    <div className="story-toast" data-reveal="toast">
+      <img src="/assets/papel/brindis.webp" alt="" width="540" height="360" loading="lazy" decoding="async"/>
+    </div>
+    <div className="story-eve-copy" data-reveal="event">
+      <p className="story-kicker">{eve ? <time dateTime={pre.date}>{eve.weekday} {eve.day} de {eve.month}</time> : 'Fecha por confirmar'}</p>
+      <h2 className="story-heading">La preboda</h2>
+      <p className="story-event-place">{pre.venue}</p>
+      <p className="story-event-time">{hours ? hours+' h' : 'Horario por confirmar'}</p>
+      <LocationLink place="pre" label="a la preboda"/>
+    </div>
+  </div>;
+}
+
+export default function DayProgramme({config}: {config: WeddingConfig}) {
+  const moments = displayProgramme(config.timeline) as Moment[];
+  const wedding = programmeDate(config.date);
   return <div className="story-chapter story-programme">
-    <div className="story-programme-copy" data-reveal="letter">
+    <div className="story-programme-copy" data-reveal="event">
       {wedding && <p className="story-kicker"><time dateTime={config.date}>{wedding.weekday} {wedding.day} de {wedding.month}</time></p>}
-      <h2 className="story-heading">Programa del día</h2>
+      <h2 className="story-heading">La boda</h2>
+      <p className="story-event-place">{config.venue}</p>
       {!config.scheduleConfirmed && <p className="story-time-note">La hora de la ceremonia es orientativa y dependerá del tiempo.</p>}
-      <button className="story-next" disabled={!wedding} onClick={() => saveDate(config)} aria-label="Guardar la fecha de la boda"><CalendarPlus size={16}/> Guardar la fecha</button>
+      <div className="story-day-links">
+        <button className="story-next" disabled={!wedding} onClick={() => saveDate(config)} aria-label="Guardar la fecha de la boda"><CalendarPlus size={16}/> Guardar la fecha</button>
+        <LocationLink place="wedding" label="a la boda"/>
+      </div>
     </div>
     {moments.length>0 && <div className="story-table-group">
       <div className="story-table" data-reveal="table">
@@ -42,11 +71,5 @@ export default function DayProgramme({config, onDirections}: {config: WeddingCon
       </div>
       {moments.length>4 && <ol className="story-extra-times" start={5} aria-label="Continuación del programa">{moments.slice(4).map((moment,i)=><ProgrammeLine key={i} moment={moment}/>)}</ol>}
     </div>}
-    {pre.venue && <aside className="story-eve" data-reveal="letter">
-      <p className="story-kicker">{eve ? <time dateTime={pre.date}>{eve.weekday} {eve.day} de {eve.month}</time> : 'Fecha por confirmar'}</p>
-      <h3>La preboda</h3>
-      <p><strong>{hours ? hours+' h' : 'Horario por confirmar'}</strong><br/>{pre.venue}</p>
-      <button className="story-next" onClick={onDirections}>Ver los lugares <ArrowDown size={14}/></button>
-    </aside>}
   </div>;
 }

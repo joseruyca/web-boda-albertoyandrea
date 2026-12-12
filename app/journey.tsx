@@ -2,7 +2,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {ArrowDown, ArrowRight, ArrowUp, Heart} from 'lucide-react';
 import {weddingPhase, type WeddingConfig} from './config';
-import Portrait from './portrait';
 import {programmeDate} from '../lib/programme.mjs';
 import {Garland, type Chapter} from './story-chapters';
 
@@ -51,7 +50,7 @@ export default function Journey({config, guest, responded, onGo}: {
         <h1>{first}{second && <>{' '}<span><i>&amp;</i>{'\u00a0'}{second}</span></>}</h1>
       </header>
       <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios muestran el día y el mes de la boda">
-        <img src="/assets/papel/novios.webp" width="660" height="990" alt="" fetchPriority="high"/>
+        <img src="/assets/papel/novios.webp" width="746" height="797" alt="" fetchPriority="high"/>
         <span className="story-card-day" aria-hidden="true"><b>{day}</b></span>
         <span className="story-card-month" aria-hidden="true"><b>{month}</b></span>
       </figure>
@@ -62,7 +61,7 @@ export default function Journey({config, guest, responded, onGo}: {
         <p className="story-personal">{guest ? 'Para '+guest+', con cariño.' : 'Para ti, con cariño.'}</p>
         <p className="story-intro-copy">{phase==='after' ? 'Gracias por acompañarnos en un día que siempre recordaremos.' : 'Nos hace ilusión compartir este día contigo.'}</p>
         <div className="story-hero-actions"><button className="story-action" onClick={() => onGo(destination)}>{action} <ArrowRight size={15}/></button>
-          <button className="story-next" onClick={() => onGo(destination==='day'?'rsvp':'day')}>{destination==='day'?'Mi respuesta':'Ver el programa'} <ArrowDown size={15}/></button>
+          <button className="story-next" onClick={() => onGo(destination==='day'?'rsvp':config.prewedding.venue?'prewedding':'day')}>{destination==='day'?'Mi respuesta':'Ver el programa'} <ArrowDown size={15}/></button>
         </div>
       </div>
     </div>
@@ -71,24 +70,27 @@ export default function Journey({config, guest, responded, onGo}: {
 }
 
 export function Farewell({config, onTop}: {config: WeddingConfig; onTop: () => void}) {
-  const [photoOpen, setPhotoOpen] = useState(false);
   return <footer className="story-farewell">
-    <div className="story-signoff" data-reveal="letter">
-      <img src="/assets/papel/despedida.webp" alt="" loading="lazy" decoding="async" width="550" height="413"/>
-      <div><p className="story-personal">Con todo nuestro cariño,</p>
-        <p className="story-signature">{config.names.replace('+','&')}</p>
-        {config.thankYou && <p className="story-thanks">{config.thankYou}</p>}
-      </div>
+    <div className="story-signoff" data-reveal="heart">
+      <img src="/assets/papel/despedida.webp" alt="" loading="lazy" decoding="async" width="575" height="614"/>
+      <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>
-    <details className="story-memories" onToggle={event => setPhotoOpen(event.currentTarget.open)}>
-      <summary>{config.story.length?'Nuestra historia en fotos':'Una foto nuestra'}</summary>
-      {photoOpen && (config.story.length ? config.story.map((moment,i) => <figure key={i}>
-        <img src={moment.photo} alt={moment.caption || 'Un recuerdo de los novios'} loading="lazy"/>
-        {(moment.caption || moment.text) && <figcaption>{moment.caption}{moment.text && moment.caption!==moment.text && <p>{moment.text}</p>}</figcaption>}
-      </figure>) : <figure><Portrait src="/assets/herbarium-couple.webp" alt="Andrea y Alberto juntos"/></figure>)}
-    </details>
+    {config.thankYou && <p className="story-thanks" data-reveal="letter">{config.thankYou}</p>}
     <button className="story-next" onClick={onTop}>Volver al principio <ArrowUp size={14}/></button>
   </footer>;
+}
+
+export function AlbumStory({moments}: {moments: WeddingConfig['story']}) {
+  const [open,setOpen]=useState(false);
+  const pictures=moments.filter(moment=>moment.photo);
+  if (!pictures.length) return null;
+  return <details className="story-pictures" onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>Nuestra historia</summary>
+    {open && pictures.map((moment,i) => <figure key={i}>
+      <img src={moment.photo} alt={moment.caption || 'Un recuerdo de los novios'} loading="lazy"/>
+      {(moment.caption || moment.text) && <figcaption>{moment.caption}{moment.text && moment.caption!==moment.text && <p>{moment.text}</p>}</figcaption>}
+    </figure>)}
+  </details>;
 }
 
 export function PracticalDetails({config}: {config: WeddingConfig}) {

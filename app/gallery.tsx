@@ -17,7 +17,7 @@ type Memory=AlbumMemory&{previewSrc?:string;sample?:boolean};
 type Person={invitation:{label:string;guests?:string[]}|null;preview?:boolean};
 const url=(m:Memory)=>m.src||'/api/file/'+m.id;
 async function api(path:string){return requestJSON('/api/'+path);}
-export default function Gallery({person,demo,notify,showQr,onBusyChange}:{person:Person;demo:boolean;notify:(s:string)=>void;showQr:(q:{url:string;title:string})=>void;onBusyChange?:(busy:boolean)=>void}){
+export default function Gallery({active,person,demo,notify,showQr,onBusyChange}:{active:boolean;person:Person;demo:boolean;notify:(s:string)=>void;showQr:(q:{url:string;title:string})=>void;onBusyChange?:(busy:boolean)=>void}){
  const identity=useAlbumIdentity(person,demo,notify);
  const [scope,setScope]=useState('all'),[personAlbum,setPersonAlbum]=useState<{id:string;name:string}|null>(null),[moment,setMoment]=useState('all'),[uploadMoment,setUploadMoment]=useState('other'),[editing,setEditing]=useState<Memory|null>(null),[zipGrouping,setZipGrouping]=useState('person'),[filtersOpen,setFiltersOpen]=useState(false);
  const [pageIndex,setPageIndex]=useState(0),[pageSize,setPageSize]=useState(0);
@@ -29,7 +29,10 @@ export default function Gallery({person,demo,notify,showQr,onBusyChange}:{person
  const loadRequest=useRef<AbortController|null>(null);
  const file=useRef<HTMLInputElement>(null),form=useRef<HTMLDialogElement>(null),localUrls=useRef<string[]>([]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;activeUpload.current?.abort('navigation');loadRequest.current?.abort();localUrls.current.forEach(u=>URL.revokeObjectURL(u));};},[]);
- useEffect(()=>{if(details)form.current?.showModal();},[details]);
+ useEffect(()=>{
+  if(!active){setDetails(false);setViewId(null);setEditing(null);}
+  else if(details)form.current?.showModal();
+ },[active,details]);
  useEffect(()=>{if(scope==='all'||scope==='mine'){setPageIndex(0);setSelected([]);setViewId(null);void load();}},[scope,personAlbum?.id,moment,filter,identity.current?.id,demo]);
  useEffect(()=>{try{const saved=sessionStorage.getItem('aa-album-moment');setUploadMoment(ALBUM_MOMENTS.some(([id]:string[])=>id===saved&&id!=='all')?saved!:'other');}catch{}},[]);
  const loadLatest=useRef<(more?:boolean)=>Promise<boolean|undefined>>(async()=>false);
@@ -52,11 +55,11 @@ export default function Gallery({person,demo,notify,showQr,onBusyChange}:{person
  async function report(id:string,reason:string){if(demo){notify('Aviso de prueba: no se ha enviado.');return;}try{await requestJSON('/api/media/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,reason})});}catch(error){notify((error as Error).message);throw error;}notify('Aviso enviado a los novios.');}
  return <section className={'gallery-scene content-scene hb-gallery album-simple '+styles.albumPage}>
   <header className="story-album-lead" data-reveal="letter">
-    <img src="/assets/papel/camara.webp" width="410" height="273" alt="" loading="lazy" decoding="async"/>
-    <div><h2 className="story-heading">Nuestros recuerdos</h2><p>La boda, también desde vuestros ojos.</p></div>
+    <img src="/assets/papel/camara.webp" width="328" height="328" alt="" loading="lazy" decoding="async"/>
+    <div><h1 className="story-heading">Nuestros recuerdos</h1><p>La boda, también desde vuestros ojos.</p></div>
     <div className="story-album-actions">
       <button className="story-action" onClick={()=>setDetails(true)}><Plus size={16}/>{pending?'Añadir más recuerdos':'Subir fotos y vídeos'}</button>
-      <button className="story-next" aria-label="Compartir QR" onClick={()=>showQr({url:location.origin+'/#gallery',title:'El álbum de Andrea y Alberto'})}><QrCode size={16}/> QR</button>
+      <button className="story-next" aria-label="Compartir QR" onClick={()=>showQr({url:location.origin+'/album',title:'El álbum de Andrea y Alberto'})}><QrCode size={16}/> QR</button>
     </div>
   </header>
   {person.preview&&<button className="underline-link" onClick={async()=>{try{const r=await api('preview');showQr({url:location.origin+'/#preview='+encodeURIComponent(r.token)+'&view=gallery',title:'QR de prueba del álbum'});}catch(e){notify((e as Error).message);}}}>Probar el QR en otro móvil <QrCode size={15}/></button>}

@@ -38,7 +38,10 @@ Deno.serve(async(req:Request)=>{
   const limit=async(key:string,max:number,seconds:number)=>requireOK(await db.rpc('consume_wedding_limit',{p_key:key,p_limit:max,p_seconds:seconds}));
   const safeInvite=(i:any)=>({id:i.id,label:i.label,guests:i.guests,response:i.response?normalizeRsvp(i.response,i.guests.length):null});
   const {tables:_tables,tablesPublished:_published,...siteConfig}=cfg;
-  if(path==='config'&&method==='GET')return json(inv||organizer?siteConfig:{...siteConfig,giftHolder:'',giftIban:''});
+  if(path==='config'&&method==='GET'){
+   if(organizer || (inv && cfg.giftEnabled))return json(siteConfig);
+   return json({...siteConfig,giftHolder:'',giftIban:'',extraGiftAccounts:[]});
+  }
   if(path==='session'&&method==='POST'){
    const found=requireOK(await db.from('invitations').select('id,opened_at').eq('token_hash',await hash(text(b.token,100))).eq('revoked',false).maybeSingle());
    if(!found)return json({error:'Esta invitación no es válida. Pide a los novios tu enlace personal.'},401);
@@ -135,8 +138,24 @@ Deno.serve(async(req:Request)=>{
 
     if(b.prewedding?.date&&!/^\d{4}-\d{2}-\d{2}$/.test(b.prewedding.date))return json({error:'Revisa la fecha de la preboda.'},400);
     if(['startTime','endTime'].some(k=>b.prewedding?.[k]&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(b.prewedding[k])))return json({error:'Revisa el horario de la preboda.'},400);
-    if(b.giftEnabled===true&&(!text(b.giftHolder,120)||!validIban(text(b.giftIban,50))))return json({error:'Revisa el titular y el IBAN antes de activar los regalos.'},400);
-    const next={phase:['auto','before','during','after'].includes(b.phase)?b.phase:'auto',thankYou:text(b.thankYou,1000)||defaults.thankYou,story:(Array.isArray(b.story)?b.story:[]).slice(0,12).filter((m:any)=>safePhoto(text(m.photo,2000))).map((m:any)=>({photo:text(m.photo,2000),caption:text(m.caption,160),text:text(m.text,1000)})),practical:Object.fromEntries(['bus','accommodation','dressCode','contact'].map(k=>[k,text(b.practical?.[k],1000)])),faq:(Array.isArray(b.faq)?b.faq:[]).slice(0,15).map((f:any)=>({question:text(f.question,200),answer:text(f.answer,1000)})).filter((f:any)=>f.question&&f.answer),giftEnabled:b.giftEnabled===true,giftHolder:text(b.giftHolder,120),giftIban:normalizeIban(text(b.giftIban,50)),names:text(b.names,80),date:b.date,deadline:text(b.deadline,10),prewedding:b.prewedding?{venue:text(b.prewedding.venue,200),address:text(b.prewedding.address,300),mapUrl:/^https:\/\//.test(b.prewedding.mapUrl||'')?text(b.prewedding.mapUrl,1000):'',date:text(b.prewedding.date,10),startTime:text(b.prewedding.startTime,5),endTime:text(b.prewedding.endTime,5)}:cfg.prewedding,dinner:{venue:text(b.dinner?.venue,200),address:text(b.dinner?.address,300),mapUrl:/^https:\/\//.test(b.dinner?.mapUrl||'')?text(b.dinner.mapUrl,1000):'',menu:text(b.dinner?.menu,2000)},venue:text(b.venue,200),address:text(b.address,300),mapUrl:/^https:\/\//.test(b.mapUrl)?text(b.mapUrl,1000):'',tablesPublished:false,scheduleConfirmed:b.scheduleConfirmed===true,example:b.example===true,timeline:(b.timeline||defaults.timeline).slice(0,8).map((t:any)=>({time:text(t.time,20),title:text(t.title,80),detail:text(t.detail,200)})),tables:cfg.tables||defaults.tables};
+    // Older versions of the organizer only send the primary account.
+    const extra=b.extraGiftAccounts===undefined ? cfg.extraGiftAccounts : b.extraGiftAccounts;
+    if(!Array.isArray(extra))return json({error:'Revisa las cuentas del regalo.'},400);
+    const extraGiftAccounts=extra.map(account=>({
+      holder:text(account?.holder,120),iban:normalizeIban(text(account?.iban,50))
+    }));
+    const giftHolder=text(b.giftHolder,120);
+    const giftIban=normalizeIban(text(b.giftIban,50));
+    if(b.giftEnabled===true){
+      const accounts=[{holder:giftHolder,iban:giftIban},...extraGiftAccounts];
+      if(accounts.some(account=>!account.holder||!validIban(account.iban))){
+        return json({error:'Revisa el titular y el IBAN de cada cuenta antes de activar los regalos.'},400);
+      }
+      if(new Set(accounts.map(account=>account.iban)).size!==accounts.length){
+        return json({error:'Hay dos cuentas con el mismo IBAN.'},400);
+      }
+    }
+    const next={phase:['auto','before','during','after'].includes(b.phase)?b.phase:'auto',thankYou:text(b.thankYou,1000)||defaults.thankYou,story:(Array.isArray(b.story)?b.story:[]).slice(0,12).filter((m:any)=>safePhoto(text(m.photo,2000))).map((m:any)=>({photo:text(m.photo,2000),caption:text(m.caption,160),text:text(m.text,1000)})),practical:Object.fromEntries(['bus','accommodation','dressCode','contact'].map(k=>[k,text(b.practical?.[k],1000)])),faq:(Array.isArray(b.faq)?b.faq:[]).slice(0,15).map((f:any)=>({question:text(f.question,200),answer:text(f.answer,1000)})).filter((f:any)=>f.question&&f.answer),giftEnabled:b.giftEnabled===true,giftHolder,giftIban,extraGiftAccounts,names:text(b.names,80),date:b.date,deadline:text(b.deadline,10),prewedding:b.prewedding?{venue:text(b.prewedding.venue,200),address:text(b.prewedding.address,300),mapUrl:/^https:\/\//.test(b.prewedding.mapUrl||'')?text(b.prewedding.mapUrl,1000):'',date:text(b.prewedding.date,10),startTime:text(b.prewedding.startTime,5),endTime:text(b.prewedding.endTime,5)}:cfg.prewedding,dinner:{venue:text(b.dinner?.venue,200),address:text(b.dinner?.address,300),mapUrl:/^https:\/\//.test(b.dinner?.mapUrl||'')?text(b.dinner.mapUrl,1000):'',menu:text(b.dinner?.menu,2000)},venue:text(b.venue,200),address:text(b.address,300),mapUrl:/^https:\/\//.test(b.mapUrl)?text(b.mapUrl,1000):'',tablesPublished:false,scheduleConfirmed:b.scheduleConfirmed===true,example:b.example===true,timeline:(b.timeline||defaults.timeline).slice(0,8).map((t:any)=>({time:text(t.time,20),title:text(t.title,80),detail:text(t.detail,200)})),tables:cfg.tables||defaults.tables};
     requireOK(await db.from('wedding_settings').upsert({key:'wedding',value:next}));return json({ok:true,config:next});
    }
    if(path==='admin/album-pass'&&method==='GET'){const row=await settings('album');return row?json({token_ciphertext:row.ciphertext}):json({error:'Todavía no se ha creado el QR del álbum.'},404);}

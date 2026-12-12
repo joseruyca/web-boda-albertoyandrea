@@ -48,3 +48,31 @@ test('Recuperar un original que ya llegó evita crear otro enlace sobre un objet
 
 test('La preboda se guarda y se conserva al restaurar ajustes antiguos sin ese campo',async()=>{const {call,data}=setup();const prewedding={venue:'El Corral de las Cigüeñas',address:'Cuesta de Aldana, 6',mapUrl:'https://www.google.com/maps/dir/?api=1&destination=Caceres',date:'',startTime:'20:30',endTime:'23:00'};const body={...defaults,prewedding};assert.equal((await call({path:'admin/config',method:'PUT',organizer:false,body})).status,403);assert.equal((await call({path:'admin/config',method:'PUT',organizer:true,body})).status,200);assert.deepEqual(JSON.parse(JSON.stringify(data.wedding_settings[0].value.prewedding)),prewedding);const {prewedding:omitted,...legacy}=body;assert.equal((await call({path:'admin/config',method:'PUT',organizer:true,body:legacy})).status,200);assert.equal(data.wedding_settings[0].value.prewedding.startTime,'20:30');});
 test('El panel rechaza horas inválidas y elimina enlaces inseguros de la preboda',async()=>{const {call}=setup();const payload={path:'admin/config',method:'PUT',organizer:true,body:{...defaults,prewedding:{...defaults.prewedding,startTime:'25:00'}}};assert.equal((await call(payload)).status,400);payload.body.prewedding={...defaults.prewedding,mapUrl:'javascript:alert(1)'};const result=await call(payload);assert.equal(result.status,200);assert.equal(result.body.config.prewedding.mapUrl,'');});
+
+test('Las cuentas adicionales solo se entregan a invitados activos y al organizador',async()=>{
+ const {call}=setup();
+ const admin={organizer:true,path:'admin/config',method:'PUT'};
+ const body={date:'2027-09-18',giftEnabled:true,giftHolder:'Primera',giftIban:'ES9121000418450200051332',
+  extraGiftAccounts:[{holder:'Segunda',iban:'DE89 3704 0044 0532 0130 00'}]};
+ const config={path:'config',method:'GET'};
+ const guest={...config,invitationToken:'family-a-secret'};
+ assert.equal((await call({...admin,body})).status,200);
+ const previous=(await call(guest)).body;
+ assert.deepEqual(previous.extraGiftAccounts,[{holder:'Segunda',iban:'DE89370400440532013000'}]);
+ for(const token of [{},{albumToken:'album'},{invitationToken:'revoked'}]){
+  const publicConfig=(await call({...config,...token})).body;
+  assert.equal(publicConfig.giftIban,'');
+  assert.equal(publicConfig.giftHolder,'');
+  assert.deepEqual(publicConfig.extraGiftAccounts,[]);
+ }
+ for(const iban of [body.giftIban,'invalid']){
+  const invalid={...body,extraGiftAccounts:[{holder:'Duplicada o incorrecta',iban}]};
+  assert.equal((await call({...admin,body:invalid})).status,400);
+  assert.deepEqual((await call(guest)).body.extraGiftAccounts,previous.extraGiftAccounts);
+ }
+ const {extraGiftAccounts,...oldClient}=body;
+ assert.equal((await call({...admin,body:{...oldClient,giftEnabled:false}})).status,200);
+ assert.equal((await call(guest)).body.giftIban,'');
+ assert.deepEqual((await call(guest)).body.extraGiftAccounts,[]);
+ assert.deepEqual((await call({...config,organizer:true})).body.extraGiftAccounts,previous.extraGiftAccounts);
+});

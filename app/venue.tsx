@@ -17,11 +17,11 @@ export default function Venue({config}: {config: WeddingConfig}) {
   ];
   return <div className="story-places"><div className="story-chapter">
     <header className="story-center-head" data-reveal="title">
-      <p className="story-kicker">Cáceres</p><h2 className="story-heading">Dónde nos vemos</h2>
+      <p className="story-kicker">Cáceres</p><h2 className="story-heading">Cómo llegar</h2>
     </header>
     <div className="story-places-grid">{places.map(place => {
       const date = programmeDate(place.date);
-      return <article className="story-place" id={'postal-'+place.id} key={place.id} data-reveal="postcard">
+      return <article className="story-place" tabIndex={-1} id={'postal-'+place.id} key={place.id} data-reveal="postcard">
         <VenuePhoto name={place.venue}/>
         <div className="story-place-body">
           <p className="story-kicker">{place.label}{date && <> <span>·</span> <time dateTime={place.date}>{date.weekday} {date.day}</time></>}</p>
