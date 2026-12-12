@@ -1,18 +1,17 @@
-/** Drawn accents use the same coordinate system as each square illustration. */
-export function CoupleInk({dance = false}: {dance?: boolean}) {
-  return <svg viewBox="0 0 400 400" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="story-couple-ink">
-    {dance ? <>
-      <g className="story-ink-pop">
-        <path d="M37 68q12-1 13-16 0 15 11 16-10 2-12 16Q48 70 37 68Z" fill="#f3d996"/>
-        <path d="M38 85v10m-5-5h10"/>
+/** The little highlights follow the ink in each illustration's square viewBox. */
+export function CoupleInk({scene}: {scene: 'bench' | 'car'}) {
+  return <svg viewBox="0 0 400 400" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="story-couple-ink">
+    {scene === 'car' ? <>
+      <g className="story-ink-pop" stroke="#fff9db" strokeWidth="2.4">
+        <path d="M56 257q1-6 7-8m261 10q1-6 7-8"/>
       </g>
-      <path pathLength="1" className="story-ink-line" d="M346 216q8-1 12-10m-8 22q13-2 20-11m-16 23q9 0 14-4"/>
-      <path pathLength="1" className="story-ink-line story-inscription" d="M153 122q14-2 27-1m11-2c-4-10-15-5-1 8 15-11 7-18 1-8Zm10 2q17-1 25 0"/>
+      <path pathLength="1" className="story-ink-line" d="M107 53q-7-2-14-9m21 0-5-13m-8 32-12-1"/>
+      <path pathLength="1" className="story-ink-line story-inscription" d="M166 248q10-1 19 0m11-2c-4-10-15-5-1 8 16-12 6-18 1-8Zm10 2q10-1 19 0"/>
     </> : <>
-      <path pathLength="1" className="story-ink-line" d="M43 69q-8-4-15-12m16 1-6-14m2 38-12-2"/>
+      <path pathLength="1" className="story-ink-line" d="M111 62q-9-3-15-9m19-3-6-13m-3 36-12-1"/>
       <g className="story-ink-pop">
-        <path d="M361 42c-11-18-24-2-2 16 28-14 17-34 2-16Z" fill="#f1d48b" transform="rotate(18 361 45)"/>
-        <path d="M373 23q-6-11-11-4t11 12c12-10 4-17 0-8Z" strokeWidth="1.4"/>
+        <path d="M275 73q9 0 10-13 1 13 10 13-9 1-10 13-1-12-10-13Z" fill="#edc46f"/>
+        <path d="M301 50v12m-5-6h10"/>
       </g>
     </>}
   </svg>;

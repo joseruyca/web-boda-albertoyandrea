@@ -50,11 +50,11 @@ export default function Journey({config, guest, responded, onGo}: {
         <p className="story-kicker">Cáceres <span>·</span> {year}</p>
         <h1>{first}{second && <>{' '}<span><i>&amp;</i>{'\u00a0'}{second}</span></>}</h1>
       </header>
-      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios, abrazados, muestran el día y el mes de la boda">
-        <img src="/assets/papel/novios.webp" width="900" height="900" alt="" fetchPriority="high"/>
+      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios se abrazan de espaldas en un banco. Dos tarjetas en el respaldo indican el día y el mes de la boda.">
+        <img src="/assets/papel/novios.webp?v=banco" width="900" height="900" alt="" fetchPriority="high"/>
         <span className="story-card-day" aria-hidden="true"><b>{day}</b></span>
         <span className="story-card-month" aria-hidden="true"><b>{month}</b></span>
-        <CoupleInk/>
+        <CoupleInk scene="bench"/>
       </figure>
       <div className="story-greeting" data-reveal="letter">
         <p className="story-announcement">¡Nos casamos!</p>
@@ -79,8 +79,8 @@ export function Farewell({config, onTop}: {config: WeddingConfig; onTop: () => v
       <Countdown date={config.date}/>
     </div>}
     <div className="story-signoff" data-reveal="heart">
-      <img src="/assets/papel/despedida.webp" alt="Los novios bailan abrazados detrás de un corazón" loading="lazy" decoding="async" width="880" height="880"/>
-      <CoupleInk dance/>
+      <img src="/assets/papel/despedida.webp?v=coche" alt="Los novios se despiden en un descapotable con margaritas y latas atadas al parachoques." loading="lazy" decoding="async" width="880" height="880"/>
+      <CoupleInk scene="car"/>
       <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>
     <div className="story-ending" data-reveal="letter">
