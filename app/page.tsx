@@ -5,7 +5,7 @@ import {ArrowLeft, ArrowUpRight, Check, X, Ticket, Download, QrCode, Copy, Setti
 
 import { defaults, type WeddingConfig } from './config';
 import Envelope, {useInvitationMotion} from './envelope';
-import Journey, {Farewell, AlbumStory} from './journey';
+import Journey, {Farewell, AlbumStory, useWeddingPhase} from './journey';
 import {ChapterLink, ChapterLinks, Garland, GuestPage, StoryHeader, chapterUrl, visitChapter, type Chapter, type View} from './story-chapters';
 const Gallery=dynamic(()=>import('./gallery'),{loading:()=> <div className="album-loading" role="status">Abriendo el álbum…</div>});
 import Monogram from './monogram';
@@ -35,6 +35,7 @@ export default function Wedding() {
  const separatePage=view==='gallery'||view==='gift'?view:undefined;
  const hasPrewedding=!!config.prewedding.venue;
  const isAdmin=view==='admin';
+ const phase=useWeddingPhase(config);
  const entryLoader=useRef<ReturnType<typeof createEntryLoader>|null>(null);const entryPersonal=useRef(false);const starting=useRef(false);
  const [presentationReady,setPresentationReady]=useState(false);
  const [startupError,setStartupError]=useState(''),[qrError,setQrError]=useState(''),[qrAttempt,setQrAttempt]=useState(0),[qrSource,setQrSource]=useState('');
@@ -123,10 +124,22 @@ export default function Wedding() {
   void loadEntry();
  },[]);
  useEffect(()=>{document.title=config.names+' · '+(view==='gallery'?'Álbum':view==='gift'?'Un detalle':'Nos casamos');},[config.names,view]);
- useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),6500);return()=>clearTimeout(t);},[toast]);
+ useEffect(()=>{
+  if(!toast)return;
+  const timer=setTimeout(()=>setToast(''),4500);
+  // A notice from the previous action must not cover the next screen.
+  const dismiss=(e:Event)=>{if(!(e.target instanceof Element && e.target.closest('.toast')))setToast('');};
+  document.addEventListener('pointerdown',dismiss,true);
+  document.addEventListener('keydown',dismiss,true);
+  return()=>{
+   clearTimeout(timer);
+   document.removeEventListener('pointerdown',dismiss,true);
+   document.removeEventListener('keydown',dismiss,true);
+  };
+ },[toast]);
  useEffect(()=>{
   let cancelled=false;setQrImg('');setQrError('');if(!qr)return;
-  import('qrcode').then(m=>m.default.toDataURL(qr.url,{width:600,margin:3,color:{dark:'#465640',light:'#f7f5ef'}})).then(value=>{if(!cancelled){setQrSource(qr.url);setQrImg(value);}}).catch(()=>{if(!cancelled)setQrError('No se ha podido preparar el QR. Puedes copiar el enlace o volver a intentarlo.');});
+  import('qrcode').then(m=>m.default.toDataURL(qr.url,{width:600,margin:3,color:{dark:'#465640',light:'#ffffff'}})).then(value=>{if(!cancelled){setQrSource(qr.url);setQrImg(value);}}).catch(()=>{if(!cancelled)setQrError('No se ha podido preparar el QR. Puedes copiar el enlace o volver a intentarlo.');});
   return()=>{cancelled=true;};
  },[qr,qrAttempt]);
  async function invitationOpened(){await refresh();setEntryError('');setManual(false);setPassOpen(false);if(view==='gift')return;try{sessionStorage.removeItem('aa-envelope-open');}catch{}go('invitation');setUnsealed(false);notify('Tu invitación está lista. Toca el sello para abrirla.');}
@@ -135,12 +148,12 @@ export default function Wedding() {
  return <><NetworkStatus/>{!presentationReady&&<InvitationStart error={startupError} busy={!ready} onRetry={()=>void loadEntry()}/>}<div ref={motionRoot} className={'wedding envelope-edition natural-edition stationery-edition herbarium-edition '+(isAdmin?'view-admin':'scroll-edition')+(!unsealed&&!openingLetter?' invitation-concealed':'')+(openingLetter?' is-unfolding':'')+(!presentationReady?' boot-concealed':'')} inert={!unsealed||!presentationReady}>
   <a className="skip-link" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Ir al contenido</a>{isAdmin?<header className="masthead"><button onClick={()=>go('invitation')} className="brand" aria-label="Volver a la invitación"><Monogram className="brand-mark"/></button><button className="icon-btn site-menu-trigger" onClick={()=>setMenuOpen(true)} aria-label="Abrir menú" aria-haspopup="dialog"><Menu size={22}/></button></header>:
    <StoryHeader hasPrewedding={hasPrewedding} page={separatePage} date={config.date} enabled={unsealed&&presentationReady} onGo={go} onMenu={()=>setMenuOpen(true)}/>}
-  {startupError&&<div className="startup-notice" role="alert"><div><strong>No hemos podido cargar todos los detalles.</strong><p>{startupError}</p></div><button className="outline-btn" onClick={()=>void loadEntry()} disabled={!ready}>{ready?'Volver a intentarlo':'Conectando…'}<RotateCcw size={15}/></button></div>}{person.preview&&<div className="preview-ribbon"><span>PREVISUALIZACIÓN PARA JOSE · respuestas y archivos solo de prueba</span><button onClick={async()=>{try{await api('preview','DELETE');await refresh();go('invitation');}catch(e){notify((e as Error).message);}}}>Salir <X size={12}/></button></div>}<main className={isAdmin?'scene':'story-main'} id="main-content" tabIndex={-1}>
+  {startupError&&<div className="startup-notice" role="alert"><div><strong>No hemos podido cargar todos los detalles.</strong><p>{startupError}</p></div><button className="outline-btn" onClick={()=>void loadEntry()} disabled={!ready}>{ready?'Volver a intentarlo':'Conectando…'}<RotateCcw size={15}/></button></div>}{person.preview&&<div className="preview-ribbon"><span>VISTA PREVIA · respuestas y archivos solo de prueba</span><button onClick={async()=>{try{await api('preview','DELETE');await refresh();go('invitation');}catch(e){notify((e as Error).message);}}}>Salir <X size={12}/></button></div>}<main className={isAdmin?'scene':'story-main'} id="main-content" tabIndex={-1}>
   {isAdmin ? <Admin person={person} config={config} onRefresh={refresh} notify={notify} showQr={setQr} onGo={go}/> : presentationReady&&(unsealed||openingLetter)&&<>
     <GuestPage visible={!separatePage}>
      <div className="story-book">
       <section id="invitation" tabIndex={-1} aria-label="La invitación">
-        <Journey config={config} guest={inv?.label} group={(inv?.guests.length ?? 0) > 1} responded={!!inv?.response} onGo={go}/>
+        <Journey phase={phase} config={config} guest={inv?.label} group={(inv?.guests.length ?? 0) > 1} responded={!!inv?.response} onGo={go}/>
       </section>
       {hasPrewedding&&<section id="prewedding" tabIndex={-1} aria-label="La preboda">
         <Prewedding pre={config.prewedding}/>
@@ -150,7 +163,7 @@ export default function Wedding() {
       <section id="rsvp" tabIndex={-1} aria-label="Confirmación de asistencia"><RSVP key={inv?.id||'locked'} invitation={inv} demo={demo} config={config} onSaved={async()=>{await refresh();}} openInvite={()=>setManual(true)} onGo={go} onDirtyChange={dirty=>{rsvpDirty.current=dirty;}}/></section>
       <section id="details" tabIndex={-1} aria-label="Regalo y álbum"><Keepsakes onGo={go}/></section>
       <Garland/>
-      <Farewell config={config} onTop={()=>go('invitation')}/>
+      <Farewell phase={phase} config={config} onTop={()=>go('invitation')}/>
      </div>
     </GuestPage>
     {separatePage&&<div className="story-return">
@@ -170,7 +183,7 @@ export default function Wedding() {
   {toast&&<div className="toast" role="status"><span>{toast}</span><button onClick={()=>setToast('')} aria-label="Cerrar aviso"><X size={16}/></button></div>}
   {!ready&&<span className="loading-dot" aria-label="Cargando invitación"/>}
   {menuOpen&&<Modal label="Menú" onClose={()=>setMenuOpen(false)}><div className="modal-content site-menu"><Monogram/>{!isAdmin&&<nav className="story-menu-index" aria-label="Índice de secciones"><ChapterLinks hasPrewedding={hasPrewedding} onGo={id=>{setMenuOpen(false);go(id);}}/></nav>}<nav aria-label="Opciones de la invitación">{person.invitation&&<button onClick={()=>{setMenuOpen(false);setPassOpen(true);}}>Mi invitación<Ticket size={18}/></button>}<button onClick={()=>{setMenuOpen(false);if(albumBusy.current||rsvpDirty.current){notify('Guarda tu respuesta o termina las subidas antes de volver al sobre.');return;}try{sessionStorage.removeItem('aa-envelope-open');}catch{}setUnsealed(false);go('invitation');}}>Volver al sobre<ArrowUpRight size={18}/></button><button onClick={()=>{setMenuOpen(false);setPrivacy(true);}}>Privacidad<LockKeyhole size={18}/></button><button onClick={()=>{setMenuOpen(false);go('admin');}}>Panel de los novios<Settings2 size={18}/></button></nav></div></Modal>}
-  {privacy&&<Modal label="Tus datos y el álbum" onClose={()=>setPrivacy(false)}><div className="modal-content privacy-content"><Monogram/><h2>Tu invitación.<br/><em>Tus recuerdos.</em></h2><h3>La invitación personal</h3><p>El enlace da acceso a las personas incluidas en esa invitación. Compartidlo solo con ellas. Las respuestas, indicaciones de menú y mensajes personales solo los ven los novios.</p><h3>El álbum compartido</h3><p>Cualquier persona que visite el álbum puede ver y descargar los recuerdos. El nombre que acompaña una subida no está verificado. Comparte imágenes que puedas publicar y evita datos personales de otras personas.</p><h3>¿Quieres retirar algo?</h3><p>Puedes avisar a los novios desde cada recuerdo. También puedes pedirles que corrijan tus datos o retiren tus respuestas y archivos.</p><p>La web utiliza cookies necesarias para recordar tu invitación y las subidas. No incorpora publicidad ni seguimiento comercial.</p><button className="solid-btn" onClick={()=>setPrivacy(false)}>Entendido <Check size={17}/></button></div></Modal>}
+  {privacy&&<Modal label="Tus datos y el álbum" onClose={()=>setPrivacy(false)}><div className="modal-content privacy-content"><Monogram/><h2>Tu invitación.<br/><em>Tus recuerdos.</em></h2><h3>La invitación personal</h3><p>Los novios y quienes tengan el enlace de tu invitación pueden ver las respuestas, las indicaciones de menú y los mensajes. Comparte el enlace solo con las personas incluidas en tu invitación.</p><h3>El álbum compartido</h3><p>Quien visite el álbum podrá ver y descargar los recuerdos compartidos y buscar álbumes por nombre. Los votos se reservan para los retos. Comparte solo fotos y vídeos que tengas permiso para publicar.</p><h3>¿Quieres retirar algo?</h3><p>Puedes avisar a los novios desde cada recuerdo. También puedes pedirles que corrijan tus datos o retiren tus respuestas y archivos.</p><p>La web utiliza cookies necesarias para recordar tu invitación y las subidas. No incorpora publicidad ni seguimiento comercial.</p><button className="solid-btn" onClick={()=>setPrivacy(false)}>Entendido <Check size={17}/></button></div></Modal>}
   {manual&&<Modal label="Encontrar tu invitación" onClose={()=>setManual(false)}><InvitationAccess initialError={entryError} onOpened={invitationOpened}/></Modal>}
   {passOpen&&<Modal label="Tu pase personal" onClose={()=>setPassOpen(false)}><GuestPass notify={notify} onQr={(url,title)=>{setPassOpen(false);setQr({url,title});}}/></Modal>}
 

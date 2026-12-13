@@ -1,6 +1,6 @@
 'use client';
 import {ArrowRight, Check, Copy} from 'lucide-react';
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {normalizeIban, type GiftAccount, type WeddingConfig} from './config';
 import {ChapterLink, type Chapter} from './story-chapters';
 
@@ -49,7 +49,7 @@ function BankAccount({account, copied, onCopy, notify}: {
         selection?.removeAllRanges();
         selection?.addRange(range);
       }
-      notify('Mantén pulsado el número seleccionado para copiarlo.');
+      notify('Copia el IBAN seleccionado desde el menú de tu dispositivo.');
     }
   }
   return <article className="story-account-details">
@@ -65,6 +65,11 @@ function BankAccount({account, copied, onCopy, notify}: {
 
 export default function Gift({config, canSee, openInvite, notify}: GiftProps) {
   const [copied, setCopied] = useState('');
+  useEffect(() => {
+    if (!copied) return;
+    const timeout=setTimeout(()=>setCopied(''),3200);
+    return ()=>clearTimeout(timeout);
+  },[copied]);
   const accounts = canSee && config.giftEnabled
     ? [{holder:config.giftHolder, iban:config.giftIban}, ...config.extraGiftAccounts].filter(a=>a.iban && a.holder)
     : [];
@@ -81,7 +86,7 @@ export default function Gift({config, canSee, openInvite, notify}: GiftProps) {
     </> : !canSee && config.giftEnabled ? <>
       <p>Abre tu invitación personal para consultar los datos bancarios.</p>
       <button className="story-action" onClick={openInvite}>Encontrar mi invitación <ArrowRight size={16}/></button>
-    </> : <p>Publicaremos aquí los datos de la cuenta cuando estén disponibles.</p>}
+    </> : <p>Publicaremos aquí los datos del regalo cuando estén disponibles.</p>}
     <p className="story-signature">{config.names.replace('+','&')}</p>
   </div>;
 }

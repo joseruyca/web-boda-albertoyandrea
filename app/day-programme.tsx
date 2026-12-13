@@ -24,7 +24,7 @@ function ProgrammeLine({moment}: {moment: Moment}) {
 }
 
 function LocationLink({place, label}: {place:'pre'|'wedding'; label:string}) {
-  return <a className="story-next" href={'#postal-'+place} onClick={event=>{
+  return <a className="story-next" href="/#venue" onClick={event=>{
     if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
     const target=document.getElementById('postal-'+place);
     if(!target) return;
@@ -64,7 +64,7 @@ export default function DayProgramme({config}: {config: WeddingConfig}) {
       <h2 className="story-heading">La boda</h2>
       <p className="story-event-place">{config.venue}</p>
       {ceremonyTime && <p className="story-event-time">{ceremonyTime} h</p>}
-      {!config.scheduleConfirmed && <p className="story-time-note">{ceremonyTime ? 'Hora de inicio orientativa. Dependerá del tiempo.' : 'Confirmaremos la hora de la ceremonia más adelante.'}</p>}
+      {!config.scheduleConfirmed && <p className="story-time-note">{ceremonyTime ? 'La hora puede variar según el tiempo. La confirmaremos más adelante.' : 'Confirmaremos la hora de la ceremonia más adelante.'}</p>}
       <div className="story-day-links">
         <button className="story-next" disabled={!wedding} onClick={() => saveDate(config)} aria-label="Guardar la fecha de la boda"><CalendarPlus size={16}/> Guardar la fecha</button>
         <LocationLink place="wedding" label="a la boda"/>
@@ -72,7 +72,7 @@ export default function DayProgramme({config}: {config: WeddingConfig}) {
     </div>
     {programme.length>0 && <div className="story-table-group">
       <div className="story-table" data-reveal="table">
-        <img src="/assets/papel/banquete.webp" alt="" width="800" height="1000" loading="lazy" decoding="async"/>
+        <img src="/assets/papel/banquete.webp?v=mantel-blanco" alt="" width="800" height="1000" loading="lazy" decoding="async"/>
         <ol aria-label="Programa de la boda">{programme.slice(0,4).map((moment,i) => <ProgrammeLine key={i} moment={moment}/>)}</ol>
       </div>
       {programme.length>4 && <ol className="story-extra-times" start={5} aria-label="Continuación del programa">{programme.slice(4).map((moment,i)=><ProgrammeLine key={i} moment={moment}/>)}</ol>}

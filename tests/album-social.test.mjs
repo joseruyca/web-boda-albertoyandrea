@@ -47,3 +47,20 @@ test('La paginación de escritorio mantiene filas acotadas y móvil conserva el 
  assert.equal(albumPage(rows,4,0).items.length,60);
  assert.equal(albumPage([],5,12).page,0);
 });
+
+test('El álbum completa la fila antes de cambiar de página aunque 60 no sea múltiplo del tamaño visible',async()=>{
+ const {desktopAlbumColumns,desktopAlbumPageSize,albumPage,needsAlbumBatch}=await import('../lib/album-social.mjs');
+ for(const [w,h] of [[768,1024],[1366,768],[1600,900]]){
+  const size=desktopAlbumPageSize(w,h),columns=desktopAlbumColumns(w);
+  assert.equal(size%columns,0);
+  const all=Array.from({length:133},(_,i)=>i);
+  const seen=[];
+  let total=60;
+  for(let page=0;seen.length<all.length && page<100;page++){
+   seen.push(...albumPage(all.slice(0,total),page,size).items);
+   if(needsAlbumBatch(page,size,total,total<all.length))total=Math.min(total+60,all.length);
+  }
+  assert.deepEqual(seen,all);
+ }
+ assert.equal(needsAlbumBatch(0,0,60,true),false);
+});

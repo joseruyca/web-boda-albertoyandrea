@@ -14,9 +14,16 @@ export const defaults: WeddingConfig = {
 export function normalizeIban(value:string){return value.replace(/\s/g,'').toUpperCase();}
 export function validIban(value:string){const iban=normalizeIban(value);if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)||(iban.startsWith('ES')&&iban.length!==24))return false;const moved=iban.slice(4)+iban.slice(0,4);let mod=0;for(const c of moved){for(const digit of (/[A-Z]/.test(c)?String(c.charCodeAt(0)-55):c))mod=(mod*10+Number(digit))%97;}return mod===1;}
 
+// At 00:00 UTC Madrid is one or two hours ahead, before either clock change.
+const madridHour = new Intl.DateTimeFormat('es-ES', {timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'});
+export function madridMidnight(date:string, days=0) {
+ const utc = Date.parse(date+'T00:00:00Z') + days*86400000;
+ return Number.isFinite(utc) ? utc - Number(madridHour.format(utc))*3600000 : NaN;
+}
+
 export function weddingPhase(config:{phase?:WeddingPhase;date:string},now=Date.now()):Exclude<WeddingPhase,'auto'>{
  if(config.phase&&config.phase!=='auto')return config.phase;
- const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
- return day<config.date?'before':day===config.date?'during':'after';
+ if(now<madridMidnight(config.date))return 'before';
+ return now<madridMidnight(config.date,1)?'during':'after';
 }
 export function safePhoto(value:string){return /^\/(?!\/)[^\s]*$/.test(value)||/^https:\/\//.test(value);}

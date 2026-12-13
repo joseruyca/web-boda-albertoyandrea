@@ -1,14 +1,37 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
 import {ArrowDown, ArrowRight, ArrowUp, Heart} from 'lucide-react';
-import {weddingPhase, type WeddingConfig} from './config';
+import {madridMidnight, weddingPhase, type WeddingConfig, type WeddingPhase} from './config';
 import {programmeDate} from '../lib/programme.mjs';
 import {CoupleInk} from './story-ink';
 import {Garland, type Chapter} from './story-chapters';
 
 type Destination = Exclude<Chapter,'invitation'>;
 
-function Countdown({date}: {date: string}) {
+type Phase = Exclude<WeddingPhase,'auto'>;
+
+export function useWeddingPhase({date,phase}: WeddingConfig) {
+  const [current, setCurrent] = useState<Phase>(() => weddingPhase({date,phase}));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function sync() {
+      clearTimeout(timer);
+      const now = Date.now();
+      const next = weddingPhase({date,phase}, now);
+      setCurrent(next);
+      if (phase !== 'auto' || next === 'after') return;
+      const change = madridMidnight(date, next === 'during' ? 1 : 0);
+      // Recheck long waits daily and resync immediately on returning to the invitation.
+      timer = setTimeout(sync, Math.min(86400000, change-now));
+    }
+    sync();
+    document.addEventListener('visibilitychange',sync);
+    return () => {clearTimeout(timer); document.removeEventListener('visibilitychange',sync);};
+  }, [date,phase]);
+  return current;
+}
+
+function Countdown({until}: {until: number}) {
   const [now, setNow] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -27,20 +50,18 @@ function Countdown({date}: {date: string}) {
     document.addEventListener('visibilitychange', tick);
     return () => {clearInterval(timer); observer?.disconnect(); document.removeEventListener('visibilitychange', tick);};
   }, []);
-  const left = now === null ? null : Math.max(0, Math.floor((new Date(date+'T00:00:00+02:00').getTime()-now)/1000));
+  const left = now === null ? null : Math.max(0, Math.ceil((until-now)/1000));
   const values = left === null ? ['—','—','—','—'] : [Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map((n,i) => i ? String(n).padStart(2,'0') : String(n));
   return <div className="story-count" ref={root} aria-label="Cuenta atrás para la boda">{values.map((value,i) =>
-    <div key={i}><strong>{value}</strong><span>{['Días','Horas','Minutos','Segundos'][i]}</span></div>
+    <div key={i}><strong>{value}</strong><span>{Number(value)===1 ? ['Día','Hora','Minuto','Segundo'][i] : ['Días','Horas','Minutos','Segundos'][i]}</span></div>
   )}</div>;
 }
 
-export default function Journey({config, guest, group, responded, onGo}: {
-  config: WeddingConfig; guest?: string; group: boolean; responded: boolean; onGo: (view: Destination) => void;
+export default function Journey({config, phase, guest, group, responded, onGo}: {
+  config: WeddingConfig; phase: Phase; guest?: string; group: boolean; responded: boolean; onGo: (view: Destination) => void;
 }) {
-  const [phase,setPhase] = useState(config.phase==='auto'?'before':config.phase);
-  useEffect(() => {const update=()=>setPhase(weddingPhase(config));update();const timer=setInterval(update,60000);return()=>clearInterval(timer);},[config.phase,config.date]);
   const destination = phase === 'after' ? 'gallery' : phase === 'during' && responded ? 'day' : 'rsvp';
-  const action = destination === 'gallery' ? 'Volver a los recuerdos' : destination === 'day' ? 'El programa de hoy' : responded ? 'Ver mi respuesta' : 'Confirmar asistencia';
+  const action = destination === 'gallery' ? 'Ver los recuerdos' : destination === 'day' ? 'El programa de hoy' : responded ? 'Ver mi respuesta' : 'Confirmar asistencia';
   const [first, second] = config.names.split('+').map(name => name.trim());
   const [year, month, day] = config.date.split('-');
   const date = programmeDate(config.date);
@@ -57,7 +78,7 @@ export default function Journey({config, guest, group, responded, onGo}: {
         <CoupleInk scene="bench"/>
       </figure>
       <div className="story-greeting" data-reveal="letter">
-        <p className="story-announcement">¡Nos casamos!</p>
+        <p className="story-announcement">{phase==='after' ? 'Nuestra boda' : phase==='during' ? '¡Hoy nos casamos!' : '¡Nos casamos!'}</p>
         {date && <time dateTime={config.date}>{date.full}</time>}
         <div className="story-heart-rule" aria-hidden="true"><Heart size={12}/></div>
         <p className="story-personal">{guest ? 'Para '+guest+', con cariño.' : 'Para ti, con cariño.'}</p>
@@ -71,15 +92,16 @@ export default function Journey({config, guest, group, responded, onGo}: {
   </div>;
 }
 
-export function Farewell({config, onTop}: {config: WeddingConfig; onTop: () => void}) {
-  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+export function Farewell({config, phase, onTop}: {config: WeddingConfig; phase: Phase; onTop: () => void}) {
+  const midnight = madridMidnight(config.date);
+  const counting = phase === 'before' && midnight > Date.now();
   return <footer className="story-farewell">
-    {config.date>=today && <div className="story-until" data-reveal="count">
-      <h2 className="story-heading">Nos vemos en…</h2>
-      <Countdown date={config.date}/>
+    {(counting || phase === 'during') && <div className="story-until" data-reveal="count">
+      <h2 className="story-heading">{counting ? 'Nos vemos en…' : '¡Hoy es el gran día!'}</h2>
+      {counting && <Countdown until={midnight}/>}
     </div>}
     <div className="story-signoff" data-reveal="heart">
-      <img src="/assets/papel/despedida.webp?v=bulldog" alt="Los novios se despiden en un descapotable. Su bulldog francés viaja en el asiento trasero." loading="lazy" decoding="async" width="880" height="880"/>
+      <img src="/assets/papel/despedida.webp?v=bulldog-blanco" alt="Los novios se despiden en un descapotable. Su bulldog francés blanco viaja en el asiento trasero." loading="lazy" decoding="async" width="880" height="880"/>
       <CoupleInk scene="car"/>
       <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>

@@ -32,9 +32,9 @@ export function ReplyMark() {
   return <svg className="story-reply-mark" viewBox="0 0 86 66" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <g transform="rotate(-6 43 34)">
       <path d="M12 28 40 7q3-2 6 0l28 21v29H12Z" fill="#858758"/>
-      <path d="M20 43V15h46v29" fill="#fffdf5"/>
-      <path d="M12 28 43 46 74 28v30H12Z" fill="#fbf8ed"/>
-      <path d="M12 57 39 40q4-3 8 0l27 17" fill="#fffdf5"/>
+      <path d="M20 43V15h46v29" fill="#fff"/>
+      <path d="M12 28 43 46 74 28v30H12Z" fill="#f0f3f0"/>
+      <path d="M12 57 39 40q4-3 8 0l27 17" fill="#fff"/>
       <path className="story-ink-pop" d="M43 26c-4-9-17-3 0 9 16-12 5-18 0-9Z" fill="#edce82"/>
       <path className="story-ink-line" pathLength="1" d="M10 15l-5-5m10 1-1-6m58 9 4-6m0 11 6-2"/>
     </g>

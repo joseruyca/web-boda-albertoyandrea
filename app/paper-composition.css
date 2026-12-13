@@ -2,7 +2,12 @@
 :root {
   --cotton-stock: url('/assets/editorial-paper-v4.webp');
   --cotton-scale: 560px;
-  --cotton-card: linear-gradient(#fffdf945, #fffdf945), var(--cotton-stock);
+  --paper: #fafafa;
+  --paper-light: #fff;
+  --cream: #fafafa;
+  --on-olive: #fff;
+  --sage: #e6ede7;
+  --cotton-card: linear-gradient(#ffffff66, #ffffff66), var(--cotton-stock);
 }
 /* Readable details and quiet interactions within the existing compact layout. */
 .wedding.herbarium-edition :is(.page-kicker,.eyebrow) {
@@ -61,17 +66,19 @@
   .wedding.herbarium-edition .underline-link:hover {color:var(--burgundy);border-color:var(--burgundy)}
   @keyframes cotton-chapter-arrive {from{opacity:.88;translate:0 3px}to{opacity:1;translate:0 0}}
 }
-body {
-  background: #fffdf9 var(--cotton-stock) center top / var(--cotton-scale) repeat;
+/* Print with just the luminance of the scan so the paper grain stays neutral. */
+body, .invitation-start {
+  background: var(--paper) var(--cotton-stock) center top / var(--cotton-scale) repeat;
+  background-blend-mode: luminosity;
 }
 .wedding.herbarium-edition,
 .wedding.herbarium-edition.view-invitation,
 .clean-envelope.herbarium-envelope.envelope-entry {
-  background-color: #fffdf9;
+  background-color: var(--paper);
   background-image: var(--cotton-stock);
   background-size: var(--cotton-scale);
   background-position: center top;
-  background-blend-mode: normal;
+  background-blend-mode: luminosity;
 }
 .wedding.herbarium-edition .content-scene,
 .wedding.herbarium-edition .masthead,
@@ -86,11 +93,11 @@ body {
 .wedding.herbarium-edition .personal-pass-paper,
 .wedding.herbarium-edition .person-album > img,
 .wedding.herbarium-edition .invitation-letter .keepsake-portrait .hb-couple-photo {
-  background-color: #fffdf9;
+  background-color: var(--paper);
   background-image: var(--cotton-card);
   background-size: auto, var(--cotton-scale);
   background-position: center top;
-  background-blend-mode: normal;
+  background-blend-mode: normal, luminosity;
 }
 .wedding.herbarium-edition .modal:not(.special-viewer) {
   border: 1px solid #7b745b33;
@@ -107,10 +114,10 @@ body {
   background-size: auto,var(--cotton-scale);
 }
 .wedding.herbarium-edition :is(.hb-gift-pending,.reply-summary,.rsvp-review) {
-  background-color: #e8ebdd24;
+  background-color: #e2ebe65c;
 }
 .wedding.herbarium-edition :is(input,select,textarea) {
-  background-color: #fffdf9cc;
+  background-color: #ffffffdc;
 }
 /* White petals must retain their colour, including above photographs. */
 .wedding.herbarium-edition .hb-ink {
@@ -250,7 +257,7 @@ body {
 }
 @media(max-width:700px) {
   .wedding.herbarium-edition .scene-nav {
-    background-color: #fffdf9;
+    background-color: var(--paper);
     background-image: var(--cotton-card);
     background-size: auto,var(--cotton-scale);
   }
@@ -286,8 +293,9 @@ body {
 
 /* The opening sheet uses the original envelope photograph and its own wax seal. */
 .clean-envelope.herbarium-envelope.envelope-entry {
+  --paper: inherit;
   color: #344335;
-  background-color: #faf6ea;
+  background-color: var(--paper);
 }
 .clean-envelope.herbarium-envelope.envelope-entry::before {
   content: '';
@@ -299,7 +307,7 @@ body {
 }
 .clean-envelope.herbarium-envelope .entry-bottom > button {
   background: #344335;
-  color: #fffaf0;
+  color: var(--on-olive);
   border-color: #344335;
   border-radius: 2px;
   min-height: 46px;
