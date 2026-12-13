@@ -2,7 +2,9 @@
 .replySpread { width: min(100%, 41rem); margin: 0 auto; color: var(--story-ink); }
 .replyLeaf { text-align: center; padding-bottom: 20px; }
 .replyLeaf > svg { color: var(--story-olive); }
-.recipient { margin: 5px 0 0; color: var(--story-olive); font: italic 1.15rem/1.35 var(--serif); }
+.replyForm fieldset { min-inline-size: 0; }
+.replyForm legend, .replyForm strong { max-width: 100%; overflow-wrap: anywhere; }
+.recipient { overflow-wrap: anywhere; text-wrap: balance; margin: 5px 0 0; color: var(--story-olive); font: italic 1.15rem/1.35 var(--serif); }
 .replyLeaf :global(.reply-status) { display: flex; justify-content: center; align-items: center; gap: 7px; color: var(--story-olive); font: .9rem/1.45 var(--sans); }
 .replyLeaf :global(.reply-status) svg { width: 18px; height: 18px; flex: none; }
 .replySpread .replyForm:global(.rsvp-paper) { max-width: 100%; margin: 0; border: 1px solid var(--story-rule); border-radius: 6px; background: #fffcf4; padding: clamp(18px, 3vw, 35px); box-shadow: none; }

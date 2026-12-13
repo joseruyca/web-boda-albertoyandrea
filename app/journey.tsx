@@ -34,8 +34,8 @@ function Countdown({date}: {date: string}) {
   )}</div>;
 }
 
-export default function Journey({config, guest, responded, onGo}: {
-  config: WeddingConfig; guest?: string; responded: boolean; onGo: (view: Destination) => void;
+export default function Journey({config, guest, group, responded, onGo}: {
+  config: WeddingConfig; guest?: string; group: boolean; responded: boolean; onGo: (view: Destination) => void;
 }) {
   const [phase,setPhase] = useState(config.phase==='auto'?'before':config.phase);
   useEffect(() => {const update=()=>setPhase(weddingPhase(config));update();const timer=setInterval(update,60000);return()=>clearInterval(timer);},[config.phase,config.date]);
@@ -61,7 +61,7 @@ export default function Journey({config, guest, responded, onGo}: {
         {date && <time dateTime={config.date}>{date.full}</time>}
         <div className="story-heart-rule" aria-hidden="true"><Heart size={12}/></div>
         <p className="story-personal">{guest ? 'Para '+guest+', con cariño.' : 'Para ti, con cariño.'}</p>
-        <p className="story-intro-copy">{phase==='after' ? 'Gracias por acompañarnos en un día que siempre recordaremos.' : 'Nos hace ilusión compartir este día contigo.'}</p>
+        <p className="story-intro-copy">{phase==='after' ? 'Gracias por acompañarnos en un día que siempre recordaremos.' : group ? 'Nos hace ilusión compartir este día con vosotros.' : 'Nos hace ilusión compartir este día contigo.'}</p>
         <div className="story-hero-actions"><button className="story-action" onClick={() => onGo(destination)}>{action} <ArrowRight size={15}/></button>
           <button className="story-next" onClick={() => onGo(destination==='day'?'rsvp':config.prewedding.venue?'prewedding':'day')}>{destination==='day'?'Mi respuesta':'Ver el programa'} <ArrowDown size={15}/></button>
         </div>
@@ -79,7 +79,7 @@ export function Farewell({config, onTop}: {config: WeddingConfig; onTop: () => v
       <Countdown date={config.date}/>
     </div>}
     <div className="story-signoff" data-reveal="heart">
-      <img src="/assets/papel/despedida.webp?v=coche" alt="Los novios se despiden en un descapotable con margaritas y latas atadas al parachoques." loading="lazy" decoding="async" width="880" height="880"/>
+      <img src="/assets/papel/despedida.webp?v=bulldog" alt="Los novios se despiden en un descapotable. Su bulldog francés viaja en el asiento trasero." loading="lazy" decoding="async" width="880" height="880"/>
       <CoupleInk scene="car"/>
       <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>

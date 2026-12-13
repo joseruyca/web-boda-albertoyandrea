@@ -140,7 +140,7 @@ export default function Wedding() {
     <GuestPage visible={!separatePage}>
      <div className="story-book">
       <section id="invitation" tabIndex={-1} aria-label="La invitación">
-        <Journey config={config} guest={inv?.label} responded={!!inv?.response} onGo={go}/>
+        <Journey config={config} guest={inv?.label} group={(inv?.guests.length ?? 0) > 1} responded={!!inv?.response} onGo={go}/>
       </section>
       {hasPrewedding&&<section id="prewedding" tabIndex={-1} aria-label="La preboda">
         <Prewedding pre={config.prewedding}/>
