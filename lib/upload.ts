@@ -38,7 +38,8 @@ async function confirmStored(id:string,signal?:AbortSignal,onStage?:Options['onS
   try{return await request('media/complete',{id},signal);}catch(error){
    if(signal?.aborted)throw aborted();
    const status=(error as {status?:number}).status||0;
-   if(attempt===2||(status>=400&&status<500&&status!==408&&status!==429))throw error;
+   // The storage listing can briefly lag behind a successful upload.
+   if(attempt===2||(status>=400&&status<500&&![408,409,429].includes(status)))throw error;
   }
  }
 }

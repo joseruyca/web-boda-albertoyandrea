@@ -10,3 +10,19 @@ test('Un original detectado por la reserva se completa sin repetir PUT',async()=
 test('La reserva conserva el álbum y el momento elegidos en la cola',async()=>{let metadata;const restore=environment(async(path,options)=>{if(path.endsWith('prepare'))metadata=JSON.parse(options.body);return reply({id:'duplicate',duplicate:true});});try{await uploadMemory(new File(['test'],'foto.jpg',{type:'image/jpeg'}),'Ana',()=>{},'Recuerdo',{memberId:'personal-album',moment:'ceremony'});assert.equal(metadata.memberId,'personal-album');assert.equal(metadata.moment,'ceremony');assert.equal(metadata.author,'Ana');}finally{restore();}});
 test('Un fallo temporal al confirmar reintenta el guardado sin reenviar el original',async()=>{let confirmations=0,transfers=0;const restore=environment(async path=>{if(path.endsWith('complete')){confirmations++;if(confirmations===1)return new Response(JSON.stringify({error:'Temporal'}),{status:503});}return reply(path.endsWith('prepare')?{id:'confirm-retry',uploadUrl:'https://storage.example/upload'}:{ok:true});});globalThis.XMLHttpRequest=class{upload={};open(){}setRequestHeader(){}send(){transfers++;queueMicrotask(()=>{this.status=201;this.onload();});}abort(){}};try{const result=await uploadMemory(new File(['video'],'video.mp4',{type:'video/mp4'}),'Ana',()=>{});assert.equal(result.id,'confirm-retry');assert.equal(confirmations,2);assert.equal(transfers,1);}finally{restore();}});
 test('Un rechazo definitivo al confirmar no se reintenta ni borra la reserva recuperable',async()=>{let confirmations=0;const restore=environment(async path=>{if(path.endsWith('complete')){confirmations++;return new Response(JSON.stringify({error:'Sin permiso'}),{status:403});}return reply({id:'protected',stored:true});});try{await assert.rejects(uploadMemory(new File(['foto'],'foto.jpg',{type:'image/jpeg'}),'Ana',()=>{}),/Sin permiso/);assert.equal(confirmations,1);const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('foto')))).map(b=>b.toString(16).padStart(2,'0')).join('');assert.equal(localStorage.getItem('wedding-upload:v3:'+hash),'protected');}finally{restore();}});
+
+test('Si el original tarda en aparecer, se repite la confirmación sin subirlo dos veces',async()=>{
+ const calls=[];
+ const restore=environment(async path=>{
+  calls.push(path);
+  if(path.endsWith('prepare'))return reply({id:'just-arrived',stored:true});
+  if(calls.length===2)return new Response(JSON.stringify({error:'El archivo aún no se ha terminado de subir.'}),{status:409});
+  return reply({ok:true});
+ });
+ globalThis.XMLHttpRequest=class{constructor(){assert.fail('El original ya está guardado');}};
+ try{
+  const result=await uploadMemory(new File(['foto'],'foto.jpg',{type:'image/jpeg'}),'Ana',()=>{});
+  assert.equal(result.id,'just-arrived');
+  assert.deepEqual(calls,['/api/media/prepare','/api/media/complete','/api/media/complete']);
+ }finally{restore();}
+});

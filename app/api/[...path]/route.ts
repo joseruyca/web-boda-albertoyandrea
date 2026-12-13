@@ -1,3 +1,4 @@
+import {invitationFields} from '../../../lib/invitations.mjs';
 import {invitationPass} from '../../../lib/invitation-access.mjs';
 import {invitationBackup} from '../../../lib/backup.mjs';
 import { defaults } from '../../config';
@@ -35,7 +36,11 @@ async function handle(req:Request):Promise<Response>{
   if(path==='admin/invitations'&&method==='POST'){
    const rows=Array.isArray(body.items)?body.items:[body];if(rows.length>300)return json({error:'Importa un máximo de 300 invitaciones por tanda.'},400);
    body.bulk=Array.isArray(body.items);
-   body.items=rows.map((i:any)=>{const t=randomToken();return {...i,token_hash:digest(t),token_ciphertext:encryptToken(t)};});
+   if(!rows.length)return json({error:'Añade al menos una invitación.'},400);
+   let checked:ReturnType<typeof invitationFields>[];
+   try{checked=rows.map((item:any)=>invitationFields(item||{}));}
+   catch(error){return json({error:(error as Error).message},400);}
+   body.items=checked.map(i=>{const t=randomToken();return {...i,token_hash:digest(t),token_ciphertext:encryptToken(t)};});
   }
   if((path.startsWith('admin/invitations/')&&method==='PATCH'&&body.rotate)||(path==='admin/album-pass'&&method==='POST')){const t=randomToken();body.token_hash=digest(t);body.token_ciphertext=encryptToken(t);}
   const uploaderId=cookie(req,'w_uploader')||randomToken();

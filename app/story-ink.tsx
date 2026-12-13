@@ -17,14 +17,9 @@ export function CoupleInk({scene}: {scene: 'bench' | 'car'}) {
   </svg>;
 }
 
-/** Two pen strokes joining the celebrations, like the rings on the invitation. */
 export function Rings() {
   return <div className="story-rings" data-reveal="rings" aria-hidden="true">
-    <svg viewBox="0 0 56 34" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round">
-      <path className="story-ink-line" pathLength="1" d="M27 26a11 11 0 1 1 3-8c.3 7-6 13-13 12"/>
-      <path className="story-ink-line" pathLength="1" d="M26 16a11 11 0 1 1 1 9m2-6q1-8 10-9"/>
-      <path className="story-ink-pop" d="M25 5l-2-3m6 3 2-4m3 7 4-3"/>
-    </svg>
+    <img src="/assets/papel/anillo.svg" width="42" height="35" alt=""/>
   </div>;
 }
 

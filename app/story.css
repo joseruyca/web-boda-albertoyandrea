@@ -109,9 +109,10 @@
 }
 .story-eve { padding-block: clamp(44px,6vw,84px); }
 .story-programme:not(:has(.story-table-group)) { grid-template-columns:1fr; }
-.story-rings { width:min(90%,50rem); margin:-10px auto 0; display:flex; align-items:center; gap:16px; color:var(--story-olive); }
+.story-rings { width:min(90%,50rem); margin:-10px auto 0; display:flex; align-items:center; gap:16px; }
+/* Align the rules to the bands below the heart in the original illustration. */
 .story-rings::before,.story-rings::after { content:''; flex:1; height:1px; background:var(--story-rule); }
-.story-rings svg { width:56px; height:34px; }
+.story-rings img { display:block; width:42px; height:auto; aspect-ratio:140.45/118.44; position:relative; top:-4.5px; }
 .story-reply-mark { display:block; width:72px; height:auto; margin:0 auto 8px; color:var(--story-olive); }
 .story-toast img { display: block; width: min(100%, 19rem); height: auto; margin: auto; }
 .story-eve-copy .story-kicker { margin-bottom: 8px; }
@@ -347,7 +348,7 @@
   .story-pocket-date { display:block; text-align:center; font-size:10px; }
   .story-signoff { width:min(100%,43svh,320px); }
   .story-rings { gap:10px; }
-  .story-rings svg { width:46px; }
+  .story-rings img { width:36px; top:-4px; }
   .story-reply-mark { width:62px; }
   .story-menu-button { gap:4px; font-size:.78rem; min-width:56px; }
   .story-brand .aa-monogram { width:33px; height:23px; }
@@ -455,8 +456,12 @@
     transform-origin:50% 80%;
     animation:story-pop .66s .7s var(--story-ease) backwards;
   }
-  .story-main .story-rings.is-revealed .story-ink-line { animation-delay:.1s; }
-  .story-main .story-rings.is-revealed .story-ink-line + .story-ink-line { animation-delay:.36s; }
+  .story-rings.is-revealed img { animation:story-pop .68s var(--story-ease) backwards; }
+  .story-rings.is-revealed::before, .story-rings.is-revealed::after {
+    transform-origin:right;
+    animation:story-rule .78s .2s var(--story-ease) backwards;
+  }
+  .story-rings.is-revealed::after { transform-origin:left; }
   .story-main .story-cover-picture.is-revealed .story-ink-pop { animation-delay:1s; }
   .wedding.scroll-edition .story-main .story-signoff.is-revealed {
     transform-origin:49% 84%;
