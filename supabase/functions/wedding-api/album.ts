@@ -5,14 +5,21 @@ const ok=(r:any)=>{if(r.error)throw Error(r.error.message);return r.data;};
 const out=(b:unknown,status=200)=>Response.json(b,{status,headers:{'Cache-Control':'no-store'}});
 export async function resolveAlbumMember(db:any,id:unknown,owner:string|null){return uuid(id)&&owner?ok(await db.from('wedding_album_members').select('id,display_name,invitation_id,slot').eq('id',id).eq('owner_key',owner).maybeSingle()):null;}
 export async function albumApi(c:any){
- const {db,path,method,body:b,inv,uploadOwner:owner,memberId,organizer,limit}=c;
+ const {db,path,method,body:b,inv,uploadOwner:owner,memberId,organizer,limit,qrOwner}=c;
  if(!path.startsWith('album/')&&!path.startsWith('admin/album/'))return null;
  const member=await resolveAlbumMember(db,memberId,owner);
  const verified=!!inv&&/^guest:\d+$/.test(member?.slot||'')&&!!inv.guests[Number(member.slot.slice(6))];
  const offset=Math.max(0,Math.min(100000,Math.floor(Number(b.offset)||0)));
- const memories=(rows:any[])=>rows.map(r=>({...r,author:r.person?.display_name||r.author,person:undefined,created:r.created_at,own:r.member_id===member?.id}));
+ const memories=(rows:any[])=>rows.map(r=>({...r,author:r.person?.display_name||r.author,person:undefined,created:r.created_at,own:!!member&&r.member_id===member.id}));
  const rpc=async(name:string,args:any)=>{const r=await db.rpc(name,args);if(r.error){if(/^(Identifícate|El recuerdo|Selecciona|Este reto|Elige una foto|Tu foto|Para votar|Para participar|La votación|No puedes)/.test(r.error.message))return out({error:r.error.message},409);throw Error(r.error.message);}return r.data;};
- if(path==='album/identity'&&method==='GET')return out({current:member?{id:member.id,name:member.display_name,slot:member.slot,verified}:null,members:owner?ok(await db.from('wedding_album_members').select('id,display_name,slot').eq('owner_key',owner).order('created_at')):[],choices:inv?inv.guests.map((name:string,i:number)=>({slot:'guest:'+i,name})):[],canVote:!!inv});
+ if(path==='album/claim'&&method==='POST'){
+  if(!qrOwner||!inv||!verified||!member||member.id!==b.memberId)return out({error:'Abre tu invitación y el QR en el mismo navegador y elige tu nombre.'},403);
+  const updated=ok(await db.from('wedding_media').update({upload_owner:owner,member_id:member.id,author:member.display_name,invitation_id:inv.id}).eq('upload_owner',qrOwner).eq('status','ready').select('id'));
+  return out({count:updated.length});
+ }
+ if(path==='album/identity'&&method==='GET')return out({
+  canClaim:!!(qrOwner&&inv&&ok(await db.from('wedding_media').select('id').eq('upload_owner',qrOwner).eq('status','ready').limit(1)).length),
+  current:member?{id:member.id,name:member.display_name,slot:member.slot,verified}:null,members:owner?ok(await db.from('wedding_album_members').select('id,display_name,slot').eq('owner_key',owner).order('created_at')):[],choices:inv?inv.guests.map((name:string,i:number)=>({slot:'guest:'+i,name})):[],canVote:!!inv});
  if(path==='album/identity'&&method==='POST'){
   if(!owner)return out({error:'Actualiza el álbum para identificarte.'},401);
   if(!await limit('album-profile:'+owner,30,3600))return out({error:'Espera unos minutos antes de cambiar de perfil.'},429);
@@ -27,12 +34,26 @@ export async function albumApi(c:any){
  if(path==='album/feed'&&method==='GET'){
   if(b.scope==='admin'&&!organizer)return out({error:'Acceso reservado a los novios.'},403);
   if(['mine','eligible'].includes(b.scope)&&!member)return out({items:[],hasMore:false,needsIdentity:true});
-  let q=db.from('wedding_media').select('id,name,mime,size,author,caption,approved,thumbnail_ready,hidden,created_at,member_id,moment,person:wedding_album_members!wedding_media_member_id_fkey(display_name)').eq('status','ready');
-  if(['mine','eligible'].includes(b.scope)){q=q.eq('member_id',member.id);if(b.scope==='eligible')q=q.eq('hidden',false);}else if(b.scope!=='admin')q=q.eq('hidden',false);
-  if(b.member){if(!uuid(b.member))return out({error:'Álbum no válido.'},400);q=q.eq('member_id',b.member);}
-  if(b.moment&&b.moment!=='all'){if(!MOMENTS.has(b.moment))return out({error:'Momento no válido.'},400);q=q.eq('moment',b.moment);}
-  if(['image','video'].includes(b.kind))q=q.like('mime',b.kind+'/%');
-  const rows=ok(await q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+60));return out({items:memories(rows.slice(0,60)),hasMore:rows.length>60});
+  if(b.member&&!uuid(b.member))return out({error:'Álbum no válido.'},400);
+  const phases=['ceremony','cocktail','dinner','party'];
+  if(b.moment&&b.moment!=='all'&&b.moment!=='wedding'&&!MOMENTS.has(b.moment))return out({error:'Momento no válido.'},400);
+  async function getRows(moment:string,start:number,limit:number){
+   let q=db.from('wedding_media').select('id,name,mime,size,author,caption,approved,thumbnail_ready,hidden,created_at,member_id,moment,person:wedding_album_members!wedding_media_member_id_fkey(display_name)',{count:'exact'}).eq('status','ready');
+   if(['mine','eligible'].includes(b.scope)){q=q.eq('member_id',member.id);if(b.scope==='eligible')q=q.eq('hidden',false);}else if(b.scope!=='admin')q=q.eq('hidden',false);
+   if(b.member)q=q.eq('member_id',b.member);
+   if(moment==='wedding')q=q.in('moment',phases);
+   else if(moment&&moment!=='all')q=q.eq('moment',moment);
+   if(['image','video'].includes(b.kind))q=q.like('mime',b.kind+'/%');
+   const result=await q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+limit);
+   const rows=ok(result);
+   const items=memories(rows.slice(0,limit)).map(r=>({...r,copyOnly:!organizer&&!r.own&&r.mime.startsWith('image/'),requiresInvitation:!organizer&&!inv&&!r.own&&r.mime.startsWith('video/')}));
+   return {total:result.count,items,hasMore:rows.length>limit};
+  }
+  if(b.scope==='chapters'&&b.moment==='wedding'){
+   const groups=await Promise.all(phases.map(label=>getRows(label,0,3)));
+   return out({total:groups.reduce((n,g)=>n+(g.total??g.items.length),0),items:groups.flatMap(g=>g.items),hasMore:false});
+  }
+  return out(await getRows(b.moment,offset,60));
  }
  if(path==='album/like')return out({error:'Los votos están disponibles solo en los retos.'},405);
  if(path.startsWith('album/media/')&&method==='PATCH'){

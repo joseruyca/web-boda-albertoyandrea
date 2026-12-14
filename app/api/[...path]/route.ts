@@ -1,3 +1,4 @@
+import {guestPhoto} from '../../../lib/guest-photo.mjs';
 import {invitationFields} from '../../../lib/invitations.mjs';
 import {invitationPass} from '../../../lib/invitation-access.mjs';
 import {invitationBackup} from '../../../lib/backup.mjs';
@@ -46,7 +47,7 @@ async function handle(req:Request):Promise<Response>{
   const uploaderId=cookie(req,'w_uploader')||randomToken();
   const response=await fetch(process.env.WEDDING_API_URL,{
    method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Wedding-Backend':process.env.WEDDING_BACKEND_SECRET},
-   body:JSON.stringify({path:path==='invitation-pass'&&method==='GET'?'me':path,method,body,organizer,invitationToken:cookie(req,'w_invite'),albumToken:cookie(req,'w_album'),uploaderId,memberId:cookie(req,'w_album_member'),networkKey:digest(process.env.WEDDING_BACKEND_SECRET+':'+(req.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim()),thumbnail:url.searchParams.has('thumb'),download:url.searchParams.has('download')})
+   body:JSON.stringify({path:path==='invitation-pass'&&method==='GET'?'me':path,method,body,organizer,invitationToken:cookie(req,'w_invite'),albumToken:cookie(req,'w_album'),uploaderId,memberId:cookie(req,'w_album_member'),networkKey:digest(process.env.WEDDING_BACKEND_SECRET+':'+(req.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim()),thumbnail:url.searchParams.has('thumb'),previewImage:url.searchParams.has('preview'),download:url.searchParams.has('download')})
   });
   const data=await response.json();
   if(path==='invitation-pass'&&method==='GET'){const pass=response.ok?invitationPass(data,cookie(req,'w_invite')):null;return pass?json(pass):json({error:'Abre tu enlace personal para guardar tu invitación.'},401);}
@@ -56,6 +57,7 @@ async function handle(req:Request):Promise<Response>{
    if(data.token_ciphertext){data.token=decryptToken(data.token_ciphertext);delete data.token_ciphertext;}
   }
   if(response.ok&&path.startsWith('file/')){
+   if(data.photoSource)return await guestPhoto(data.photoSource,!!data.thumbnail,url.searchParams.has('download'),data.photoFallback);
    if(!data.url)return json({error:'El recuerdo no está disponible.'},404);
    return new Response(null,{status:307,headers:{...headers,Location:data.url}});
   }

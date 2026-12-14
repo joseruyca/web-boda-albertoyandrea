@@ -20,7 +20,7 @@ Ana y Luis;Ana García|Luis Pérez;+34612345678
 Familia López;María López|Pedro López|
 ```
 
-El QR común apunta a `/#gallery`. Cualquier visitante puede ver, subir y descargar los originales del álbum sin cuenta ni invitación. Cada archivo aparece al finalizar y validar la subida; los novios pueden retirarlo desde el panel. Los nombres indicados al subir no están verificados. El QR no permite confirmar asistencia, acceder al titular o al IBAN. Las reservas de subida se aíslan por invitación o por navegador, sin restringir la lectura de los archivos terminados.
+El álbum en `/album` se abre con una invitación personal, una sesión de organización o el QR temporal que se genera en Invitados. El QR permite subir fotos y vídeos, ver fotos compartidas y gestionar el álbum del navegador. La invitación autoriza también los retos y el acceso a vídeos compartidos. Las fotos de otros invitados se sirven en JPEG sin EXIF. El autor y los novios conservan el original. Los vídeos compartidos pueden incluir metadatos de grabación. Al desactivar o sustituir el QR se revocan sus sesiones para las siguientes peticiones. Las URL firmadas en uso siguen vigentes hasta su vencimiento.
 
 ## Backend
 
@@ -29,7 +29,7 @@ El QR común apunta a `/#gallery`. Cualquier visitante puede ver, subir y descar
 - Una Edge Function autenticada por el backend de Vercel aplica las autorizaciones. Las claves privilegiadas de Supabase se leen únicamente dentro de esa función; no se exportan al navegador ni a Vercel.
 - Vercel mantiene cookies HttpOnly y la clave de organización. Los enlaces se cifran con AES-256-GCM.
 - Los archivos viajan directamente a Storage, mediante una autorización limitada a un objeto. La API de Vercel nunca recibe el contenido del vídeo.
-- Límite inicial: 50 MB por archivo y 1 GB / 200 archivos por invitación o navegador del QR. El bucket también aplica el límite de 50 MB.
+- Supabase admite archivos de hasta 50 MiB en este proyecto. El límite por persona o navegador del QR es de 200 archivos y 1 GiB, además del límite conjunto del plan. Las transferencias por encima de 6 MiB usan TUS con un token firmado. El límite de un perfil no garantiza espacio disponible.
 - La finalización comprueba existencia y tamaño del archivo antes de compartirlo automáticamente.
 
 ## Estado de esta entrega
@@ -75,7 +75,7 @@ La sección puede activarse desde los ajustes de los novios, con titular e IBAN.
 - Portada en tres etapas: antes, durante y después. El modo automático sigue la fecha en Europe/Madrid; los novios también pueden elegir la etapa manualmente.
 - Historia editable, con hasta 12 fotografías y textos propios. Se pueden seleccionar fotos del álbum o usar una URL HTTPS/ruta local. No se publican historias vacías ni se han inventado anécdotas.
 - Información editable de autobuses, alojamiento, vestimenta, contacto y hasta 15 preguntas frecuentes.
-- El álbum incorpora dedicatorias opcionales, visor con flechas y gestos, y ZIP de originales (30 archivos / 100 MB por tanda) generado en el navegador, sin volver a comprimir las imágenes o vídeos.
+- El visor incluye dedicatorias opcionales, flechas, gestos y descarga por lotes de hasta 30 archivos y 100 MiB. Los ZIP de los invitados usan copias de las fotos ajenas. El panel permite guardar originales con inventario y verificar la copia por carpetas en los navegadores compatibles.
 - Calendario de día completo para guardar la fecha, sin inventar horarios definitivos.
 
 Las nuevas tablas se crean con `supabase/schema.sql`. Si ya se inicializó una versión anterior, ejecutar `supabase/upgrade-experience.sql` antes de desplegar la Edge Function actualizada. Las pruebas de backend siguen usando una base simulada: se ha verificado también el recorrido completo desde el despliegue público de Vercel hasta Supabase.
@@ -98,7 +98,7 @@ El álbum muestra una cola por archivo: progreso, cancelación y reintento. Calc
 
 La función limita las reservas a 60 por invitación/navegador cada diez minutos y 1800 por red en ese intervalo. La red se representa con un hash privado; no se guarda la dirección IP en la tabla. Los contadores se comprueban de forma atómica mediante una función SECURITY INVOKER solo accesible por service_role. No se afirma que esto sustituya un WAF ni que impida todo abuso.
 
-Los avisos se guardan de forma privada y los novios pueden revisar, resolver y ocultar/mostrar recuerdos sin borrar sus originales. Los enlaces firmados ya emitidos pueden seguir funcionando hasta que caduquen (15 minutos).
+Los avisos se guardan de forma privada y los novios pueden revisar, resolver y ocultar/mostrar recuerdos sin borrar sus originales. Los enlaces firmados ya emitidos pueden seguir funcionando hasta que caduquen (15 minutos para originales de Supabase y hasta una hora en R2).
 
 El panel permite corregir nombres/contacto conservando el enlace, filtrar respuestas y exportar una copia JSON con enlaces privados, respuestas, ajustes e inventario. La recuperación añade invitaciones ausentes y conserva las existentes; restaurar los ajustes requiere una elección explícita. Los originales se descargan por separado en ZIP: el JSON no sustituye su copia ni configura copias automáticas del proveedor.
 
@@ -132,10 +132,21 @@ Los filtros del panel distinguen pendientes de enviar (sin marca de envío, aper
 
 El recordatorio individual abre un borrador editable con el enlace de esa invitación. Se puede copiar o abrir en WhatsApp; nunca se envía ni marca como enviado automáticamente. El teléfono del borrador no modifica el contacto almacenado y requiere prefijo internacional. Si no se indica, WhatsApp permite elegir el contacto.
 
-La cola permite añadir más archivos durante la transferencia, conserva el orden y no espera al refresco del álbum para empezar el siguiente. Cada entrada muestra tamaño, formato y una miniatura local cuando el navegador admite su decodificación; las miniaturas se generan bajo demanda, con un máximo de dos trabajos simultáneos. Sus URL locales se liberan al quitar la entrada o salir. HEIC/HEIF y MOV siguen admitidos, aunque no siempre se pueden previsualizar. El MIME ausente se obtiene de extensiones admitidas; no se cambia un MIME explícito incompatible. Los archivos vacíos, formatos no admitidos y superiores a 50 MB tienen instrucciones específicas y no se reintentan hasta elegir una copia compatible. Quitar una entrada de la cola no borra el recuerdo del álbum.
+La cola permite añadir más archivos durante la transferencia, conserva el orden y no espera al refresco del álbum para empezar el siguiente. Cada entrada muestra tamaño, formato y una miniatura local cuando el navegador admite su decodificación; las miniaturas se generan bajo demanda, con un máximo de dos trabajos simultáneos. Sus URL locales se liberan al quitar la entrada o salir. HEIC/HEIF y MOV siguen admitidos, aunque no siempre se pueden previsualizar. El MIME ausente se obtiene de extensiones admitidas; no se cambia un MIME explícito incompatible. Los archivos vacíos, formatos no admitidos y superiores al límite activo tienen instrucciones específicas y no se reintentan hasta elegir una copia compatible. Quitar una entrada de la cola no borra el recuerdo del álbum.
 
 ## Identidad original de Andrea y Alberto
 
 El logo proporcionado por Jose se conserva en `public/assets/aa-logo-original.svg`; la misma geometría se reutiliza en `lib/brand.mjs`, el monograma de la web, el favicon y las tarjetas QR. El color se adapta al fondo sin deformar el dibujo. El sello del sobre usa una versión WebP de 512 px derivada del PNG entregado, con transparencia y un peso de unos 32 KB. El original de alta resolución permanece en el archivo entregado por el usuario; no se recrea con un dibujo aproximado.
 
 La dirección visual se basa en correspondencia personal: forro del sobre, sello real, capas de papel, logo como marca de agua, fecha postal y tarjetas de acceso. La apertura, profundidad y apariciones respetan movimiento reducido. Los formularios mantienen una composición de lectura y controles clara.
+
+## Almacenamiento opcional de archivos grandes
+
+La función mantiene la base de datos y los permisos en Supabase. Cada objeto nuevo queda asociado al proveedor en el que se reservó. La activación es opcional, requiere una cuenta externa y puede generar gastos. Las claves se configuran solo en los secretos de la función `wedding-api`.
+
+1. Antes de activar la integración, aplicar `supabase/upgrade-album-storage.sql` si la base existente todavía carece de `remote_upload_id`. La restricción de 50 MiB sigue protegiendo los archivos de Supabase.
+2. Crear un bucket R2 privado en la jurisdicción de la UE y una clave de lectura y escritura de objetos limitada a ese bucket. Permitir por CORS el origen HTTPS de la web, los métodos GET, PUT y HEAD y las cabeceras Content-Type y Range. Exponer ETag, Content-Length, Accept-Ranges y Content-Range. Mantener la limpieza de cargas multipartes incompletas.
+3. Definir `WEDDING_R2_ACCOUNT_ID`, `WEDDING_R2_BUCKET`, `WEDDING_R2_ACCESS_KEY_ID`, `WEDDING_R2_SECRET_ACCESS_KEY`, y `WEDDING_R2_EU=true` para el endpoint de esa jurisdicción. Probar primero en un entorno de prueba con `WEDDING_R2_ENABLED=true`. Activar en producción cuando se hayan validado las subidas y las descargas.
+4. Se admiten vídeos de hasta 2 GiB con 5 GiB por perfil y bloques de 8 MiB en R2. Una pausa conserva las partes recibidas. El servidor comprueba tamaños, tipo, orden y existencia antes de publicar. Se calcula SHA-256 en el dispositivo y se contrasta en la copia de originales. No se ofrece transcodificación adaptativa.
+5. Para volver a guardar archivos nuevos en Supabase, quitar la activación y mantener las credenciales de lectura y gestión de los objetos de R2. No borrar ninguno de los buckets.
+6. Antes de la celebración, probar iOS y Android, interrupciones de red, acceso con QR caducado, descarga del vídeo mayor y copia completa a un disco independiente. Guardar también el JSON del panel. Una descarga a disco es una acción manual.

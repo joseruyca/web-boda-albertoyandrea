@@ -18,7 +18,12 @@ create table public.wedding_media (
  upload_owner text not null,
  object_key text not null unique,
  name text not null, mime text not null,
- size bigint not null check (size between 1 and 52428800),
+ remote_upload_id text,
+ size bigint not null,
+ constraint wedding_media_size_check check (
+   size >= 1 and (size <= 52428800 or
+   (object_key like 'r2/album/%' and mime in ('video/mp4','video/quicktime','video/webm') and size <= 2147483648))
+ ),
  author text not null, caption text not null default '',
  approved boolean not null default false,
  status text not null default 'reserved' check (status in ('reserved','ready','failed','deleted')),
