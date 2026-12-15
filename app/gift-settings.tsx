@@ -14,7 +14,7 @@ export default function GiftSettings({draft, setDraft}: {
   }
   return <div className="admin-card gift-settings">
     <h2>Un detalle con cariño.</h2>
-    <p>El titular y el IBAN se muestran en la página de regalo al abrir una invitación personal.</p>
+    <p>Al activar el regalo aparecerá «Un detalle» en la invitación. Solo se mostrarán el titular y el IBAN a quienes entren con su invitación personal.</p>
     <label className="check-row">
       <input type="checkbox" checked={draft.giftEnabled} onChange={event=>setDraft({...draft,giftEnabled:event.target.checked})}/>
       <span>Mostrar los datos bancarios a los invitados</span>

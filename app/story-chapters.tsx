@@ -33,7 +33,7 @@ const pocketLabels = {
   details:'Regalo y álbum', gift:'Un detalle', gallery:'El álbum'
 };
 
-type NavigationProps = {onGo: (id: Chapter) => void; hasPrewedding: boolean};
+type NavigationProps = {onGo: (id: Chapter) => void; hasPrewedding: boolean; hasGift: boolean};
 
 export function ChapterLink({id, onGo, children, className, current}: {
   id: Chapter; onGo: (id: Chapter) => void; children: ReactNode; className?: string; current?: boolean;
@@ -47,14 +47,14 @@ export function ChapterLink({id, onGo, children, className, current}: {
     onClick={follow}>{children}</a>;
 }
 
-export function ChapterLinks({active, onGo, hasPrewedding}: NavigationProps & {active?: Chapter}) {
+export function ChapterLinks({active, onGo, hasPrewedding, hasGift}: NavigationProps & {active?: Chapter}) {
   return <>{chapters.map(({id, label}) =>
-    id === 'prewedding' && !hasPrewedding ? null :
+    (id === 'prewedding' && !hasPrewedding) || (id === 'gift' && !hasGift) ? null :
       <ChapterLink key={id} id={id} current={active === id} onGo={onGo}>{label}</ChapterLink>
   )}</>;
 }
 
-export function StoryHeader({date, enabled, onGo, onMenu, page, hasPrewedding}: NavigationProps & {
+export function StoryHeader({date, enabled, onGo, onMenu, page, hasPrewedding, hasGift}: NavigationProps & {
   date: string; enabled: boolean; onMenu: () => void; page?: 'gallery' | 'gift';
 }) {
   const [active, setActive] = useState<Chapter | undefined>('invitation');
@@ -78,15 +78,15 @@ export function StoryHeader({date, enabled, onGo, onMenu, page, hasPrewedding}: 
     window.addEventListener('resize', queue);
     update();
     return () => {cancelAnimationFrame(frame); window.removeEventListener('scroll', queue); window.removeEventListener('resize', queue);};
-  }, [enabled, page, hasPrewedding]);
+  }, [enabled, page, hasPrewedding, hasGift]);
   const current=page || active;
   return <header className="story-bar"><div className="story-bar-inner">
     <button className="story-brand" onClick={() => onGo('invitation')} aria-label="Volver a la invitación"><Monogram/></button>
     <div key={current || 'farewell'} className="story-pocket-date">
-      {!current || current==='invitation' ? <time dateTime={date}>{date.split('-').reverse().join(' · ')}</time> : pocketLabels[current]}
+      {!current || current==='invitation' ? <time dateTime={date}>{date.split('-').reverse().join(' · ')}</time> : current === 'details' && !hasGift ? pocketLabels.gallery : pocketLabels[current]}
     </div>
     <nav className="story-nav" aria-label="Secciones de la invitación">
-      <ChapterLinks active={current} onGo={onGo} hasPrewedding={hasPrewedding}/>
+      <ChapterLinks active={current} onGo={onGo} hasPrewedding={hasPrewedding} hasGift={hasGift}/>
     </nav>
     <button className="story-menu-button" onClick={onMenu} aria-label="Abrir índice y menú" aria-haspopup="dialog"><Menu size={18}/><span>Índice</span></button>
   </div></header>;

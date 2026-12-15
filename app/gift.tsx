@@ -11,21 +11,21 @@ type GiftProps = {
   notify: (message: string) => void;
 };
 
-export function Keepsakes({onGo}: {onGo: (id: Chapter) => void}) {
+export function Keepsakes({onGo, hasGift}: {hasGift: boolean; onGo: (id: Chapter) => void}) {
   return <div className="story-keepsakes story-chapter">
-    <article data-reveal="keepsake">
+    {hasGift && <article data-reveal="keepsake">
       <img src="/assets/papel/regalo.webp" alt="" width="328" height="328" loading="lazy"/>
       <h2 className="story-heading">Un detalle</h2>
       <p>El mejor regalo es compartir este día contigo.</p>
       <ChapterLink className="story-action story-action-light" id="gift" onGo={onGo}>
         Ver datos del regalo <ArrowRight size={15}/>
       </ChapterLink>
-    </article>
+    </article>}
     <article data-reveal="keepsake">
       <img src="/assets/papel/camara.webp" alt="" width="328" height="328" loading="lazy"/>
       <h2 className="story-heading">El álbum</h2>
       <p>Nos encantará ver la boda a través de tus fotos y vídeos.</p>
-      <ChapterLink className="story-action story-action-light" id="gallery" onGo={onGo}>
+      <ChapterLink className={hasGift ? 'story-action story-action-light' : 'story-action'} id="gallery" onGo={onGo}>
         Abrir el álbum <ArrowRight size={15}/>
       </ChapterLink>
     </article>

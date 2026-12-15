@@ -3,24 +3,30 @@ import {useEffect, useRef, useState} from 'react';
 import {ArrowDown, ArrowRight, ArrowUp, Heart} from 'lucide-react';
 import {madridMidnight, weddingPhase, type WeddingConfig, type WeddingPhase} from './config';
 import {programmeDate} from '../lib/programme.mjs';
+import {endOfParty} from '../lib/calendar.mjs';
 import {CoupleInk} from './story-ink';
 import {Garland, type Chapter} from './story-chapters';
 
 type Destination = Exclude<Chapter,'invitation'>;
 
-type Phase = Exclude<WeddingPhase,'auto'>;
+type Phase = Exclude<WeddingPhase,'auto'> | 'party';
+
+function invitationPhase({date,phase}: Pick<WeddingConfig,'phase'|'date'>,now: number): Phase {
+  const stage = weddingPhase({date,phase}, now);
+  return phase === 'auto' && stage === 'after' && now < endOfParty(date) ? 'party' : stage;
+}
 
 export function useWeddingPhase({date,phase}: WeddingConfig) {
-  const [current, setCurrent] = useState<Phase>(() => weddingPhase({date,phase}));
+  const [current, setCurrent] = useState<Phase>(() => invitationPhase({date,phase},Date.now()));
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     function sync() {
       clearTimeout(timer);
       const now = Date.now();
-      const next = weddingPhase({date,phase}, now);
+      const next = invitationPhase({date,phase}, now);
       setCurrent(next);
       if (phase !== 'auto' || next === 'after') return;
-      const change = madridMidnight(date, next === 'during' ? 1 : 0);
+      const change = next === 'party' ? endOfParty(date) : madridMidnight(date, next === 'during' ? 1 : 0);
       // Recheck long waits daily and resync immediately on returning to the invitation.
       timer = setTimeout(sync, Math.min(86400000, change-now));
     }
@@ -60,8 +66,8 @@ function Countdown({until}: {until: number}) {
 export default function Journey({config, phase, guest, group, responded, onGo}: {
   config: WeddingConfig; phase: Phase; guest?: string; group: boolean; responded: boolean; onGo: (view: Destination) => void;
 }) {
-  const destination = phase === 'after' ? 'gallery' : phase === 'during' && responded ? 'day' : 'rsvp';
-  const action = destination === 'gallery' ? 'Ver los recuerdos' : destination === 'day' ? 'El programa de hoy' : responded ? 'Ver mi respuesta' : 'Confirmar asistencia';
+  const destination = phase === 'after' || phase === 'party' ? 'gallery' : phase === 'during' && responded ? 'day' : 'rsvp';
+  const action = phase === 'party' ? 'Abrir el álbum' : destination === 'gallery' ? 'Ver los recuerdos' : destination === 'day' ? 'El programa de hoy' : responded ? 'Ver mi respuesta' : 'Confirmar asistencia';
   const [first, second] = config.names.split('+').map(name => name.trim());
   const [year, month, day] = config.date.split('-');
   const date = programmeDate(config.date);
@@ -78,13 +84,13 @@ export default function Journey({config, phase, guest, group, responded, onGo}: 
         <CoupleInk scene="bench"/>
       </figure>
       <div className="story-greeting" data-reveal="letter">
-        <p className="story-announcement">{phase==='after' ? 'Nuestra boda' : phase==='during' ? '¡Hoy nos casamos!' : '¡Nos casamos!'}</p>
+        <p className="story-announcement">{phase==='party' ? '¡Seguimos de fiesta!' : phase==='after' ? 'Nuestra boda' : phase==='during' ? '¡Hoy nos casamos!' : '¡Nos casamos!'}</p>
         {date && <time dateTime={config.date}>{date.full}</time>}
         <div className="story-heart-rule" aria-hidden="true"><Heart size={12}/></div>
         <p className="story-personal">{guest ? 'Para '+guest+', con cariño.' : 'Para ti, con cariño.'}</p>
-        <p className="story-intro-copy">{phase==='after' ? 'Gracias por acompañarnos en un día que siempre recordaremos.' : group ? 'Nos hace ilusión compartir este día con vosotros.' : 'Nos hace ilusión compartir este día contigo.'}</p>
+        <p className="story-intro-copy">{phase==='party' ? '¿Tienes fotos del baile? Nos encantará verlas mañana.' : phase==='after' ? 'Gracias por acompañarnos en un día que siempre recordaremos.' : group ? 'Nos hace ilusión compartir este día con vosotros.' : 'Nos hace ilusión compartir este día contigo.'}</p>
         <div className="story-hero-actions"><button className="story-action" onClick={() => onGo(destination)}>{action} <ArrowRight size={15}/></button>
-          <button className="story-next" onClick={() => onGo(destination==='day'?'rsvp':config.prewedding.venue?'prewedding':'day')}>{destination==='day'?'Mi respuesta':'Ver el programa'} <ArrowDown size={15}/></button>
+          <button className="story-next" onClick={() => onGo(phase==='party'?'venue':destination==='day'?'rsvp':phase==='before'&&config.prewedding.venue?'prewedding':'day')}>{phase==='party'?'Cómo llegar':destination==='day'?'Mi respuesta':'Ver el programa'} <ArrowDown size={15}/></button>
         </div>
       </div>
     </div>
