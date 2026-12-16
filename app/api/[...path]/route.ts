@@ -16,6 +16,13 @@ async function read(r:Request){if(Number(r.headers.get('content-length'))>100000
 async function handle(req:Request):Promise<Response>{
  try {
   const url=new URL(req.url);const path=url.pathname.replace(/^\/api\/?/,'');const method=req.method;
+  // A shareable design review must never read or write a real invitation.
+  if(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='diseno/caceres-al-anochecer'){
+    if(method==='GET' && path==='config')return json({...defaults,example:true});
+    if(method==='GET' && path==='me')return json({invitation:null,albumAccess:true,admin:false});
+    if(method==='GET' && path==='media')return json({items:[],preview:true});
+    return json({error:'Esta vista de prueba no guarda cambios en la boda.'},403);
+  }
   if(method!=='GET'&&req.headers.get('origin')&&req.headers.get('origin')!==url.origin)return json({error:'Origen no permitido.'},403);
   const body=method==='GET'?{offset:Math.max(0,Math.floor(Number(url.searchParams.get('offset'))||0)),...Object.fromEntries(['scope','member','moment','kind','search'].map(k=>[k,url.searchParams.get(k)||'']))}:await read(req);
   const preview=previewResponse(req,path,method,body);if(preview)return preview;

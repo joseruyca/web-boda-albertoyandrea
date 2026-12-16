@@ -24,7 +24,7 @@ import InvitationStart from './invitation-start';
 type Invitation={id:string;label:string;guests:string[];response:Answer|null;};
 type Person={invitation:Invitation|null;albumAccess:boolean;albumGuest?:boolean;albumVideoLimit?:number;admin:boolean;preview?:boolean;setupPending?:boolean};
 const EMPTY:Person={invitation:null,albumAccess:false,admin:false};
-const sampleInvite:Invitation={id:'example',label:'Ana + Luis',guests:['Ana','Luis'],response:null};
+const sampleInvite:Invitation={id:'example',label:'Ana y Luis',guests:['Ana','Luis'],response:null};
 async function api(path:string,method='GET',data?:unknown):Promise<any> {return requestJSON('/api/'+path,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});}
 function Modal({children,onClose,label}:{children:ReactNode;onClose:()=>void;label:string}) {const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{ref.current?.showModal();const d=ref.current;const cb=()=>onClose();d?.addEventListener('cancel',cb);return()=>d?.removeEventListener('cancel',cb);},[onClose]);return <dialog ref={ref} className="modal" aria-label={label} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><button className="close icon-btn" onClick={onClose} aria-label="Cerrar"><X/></button>{children}</dialog>;}
 export default function Wedding() {
@@ -159,11 +159,13 @@ export default function Wedding() {
         <Prewedding config={config}/>
       </section>}
       <section id="day" tabIndex={-1} aria-label="La boda"><DayProgramme config={config}/></section>
-      <section id="venue" tabIndex={-1} aria-label="Los lugares"><Venue config={config}/></section>
+      <section id="venue" tabIndex={-1} aria-label="Los lugares"><Venue config={config} notify={notify}/></section>
       <section id="rsvp" tabIndex={-1} aria-label="Confirmación de asistencia"><RSVP key={inv?.id||'locked'} invitation={inv} demo={demo} config={config} onSaved={async()=>{await refresh();}} openInvite={()=>setManual(true)} onGo={go} onDirtyChange={dirty=>{rsvpDirty.current=dirty;}}/></section>
       <section id="details" tabIndex={-1} aria-label={config.giftEnabled?'Regalo y álbum':'El álbum'}><Keepsakes hasGift={config.giftEnabled} onGo={go}/></section>
-      <Garland/>
-      <Farewell phase={phase} config={config} onTop={()=>go('invitation')}/>
+      <div className="story-night">
+        <Garland/>
+        <Farewell phase={phase} config={config} onTop={()=>go('invitation')}/>
+      </div>
      </div>
     </GuestPage>
     {separatePage&&<div className="story-return">
@@ -187,7 +189,7 @@ export default function Wedding() {
   </main>
   {toast&&<div className="toast" role="status"><span>{toast}</span><button onClick={()=>setToast('')} aria-label="Cerrar aviso"><X size={16}/></button></div>}
   {!ready&&<span className="loading-dot" aria-label="Cargando invitación"/>}
-  {menuOpen&&<Modal label="Menú" onClose={()=>setMenuOpen(false)}><div className="modal-content site-menu"><Monogram/>{!isAdmin&&<nav className="story-menu-index" aria-label="Índice de secciones"><ChapterLinks hasPrewedding={hasPrewedding} hasGift={config.giftEnabled} onGo={id=>{setMenuOpen(false);go(id);}}/></nav>}<nav aria-label="Opciones de la invitación">{person.invitation&&<button onClick={()=>{setMenuOpen(false);setPassOpen(true);}}>Mi invitación<Ticket size={18}/></button>}<button onClick={()=>{setMenuOpen(false);if(albumBusy.current||rsvpDirty.current){notify('Guarda tu respuesta o termina las subidas antes de volver al sobre.');return;}try{sessionStorage.removeItem('aa-envelope-open');}catch{}setUnsealed(false);go('invitation');}}>Volver al sobre<ArrowUpRight size={18}/></button><button onClick={()=>{setMenuOpen(false);setPrivacy(true);}}>Privacidad<LockKeyhole size={18}/></button><button onClick={()=>{setMenuOpen(false);go('admin');}}>Panel de los novios<Settings2 size={18}/></button></nav></div></Modal>}
+  {menuOpen&&<Modal label="Menú" onClose={()=>setMenuOpen(false)}><div className="modal-content site-menu"><Monogram/>{!isAdmin&&<nav className="story-menu-index" aria-label="Índice de secciones"><ChapterLinks hasPrewedding={hasPrewedding} hasGift={config.giftEnabled} onGo={id=>{setMenuOpen(false);go(id);}}/></nav>}<nav aria-label="Opciones de la invitación">{person.invitation&&<button onClick={()=>{setMenuOpen(false);setPassOpen(true);}}>Mi invitación<Ticket size={18}/></button>}<button onClick={()=>{setMenuOpen(false);if(albumBusy.current||rsvpDirty.current){notify('Guarda tu respuesta o termina las subidas antes de volver al sobre.');return;}try{sessionStorage.removeItem('aa-envelope-open');}catch{}setUnsealed(false);go('invitation');}}>Volver al sobre<ArrowUpRight size={18}/></button><button onClick={()=>{setMenuOpen(false);setPrivacy(true);}}>Privacidad<LockKeyhole size={18}/></button>{!config.example&&<button onClick={()=>{setMenuOpen(false);go('admin');}}>Panel de los novios<Settings2 size={18}/></button>}</nav></div></Modal>}
   {privacy&&<Modal label="Tus datos y el álbum" onClose={()=>setPrivacy(false)}><div className="modal-content privacy-content"><Monogram/><h2>Tu invitación.<br/><em>Tus recuerdos.</em></h2><h3>La invitación personal</h3><p>Los novios y quienes tengan el enlace de tu invitación pueden ver las respuestas, las indicaciones de menú y los mensajes. Comparte el enlace solo con las personas incluidas en tu invitación.</p><h3>El álbum compartido</h3><p>Con una invitación o el QR activo se pueden compartir recuerdos, descargar copias de las fotos y buscar álbumes por nombre. Los novios conservan los originales. Quienes abran su invitación también podrán ver y descargar los vídeos compartidos, que pueden incluir datos de grabación. Los votos se reservan para los retos. Comparte solo fotos y vídeos que tengas permiso para publicar.</p><h3>¿Quieres retirar algo?</h3><p>Puedes avisar a los novios desde cada recuerdo. También puedes pedirles que corrijan tus datos o retiren tus respuestas y archivos.</p><p>La web utiliza cookies necesarias para recordar tu invitación y las subidas. No incorpora publicidad ni seguimiento comercial.</p><button className="solid-btn" onClick={()=>setPrivacy(false)}>Entendido <Check size={17}/></button></div></Modal>}
   {manual&&<Modal label="Encontrar tu invitación" onClose={()=>setManual(false)}><InvitationAccess initialError={entryError} onOpened={invitationOpened}/></Modal>}
   {passOpen&&<Modal label="Tu pase personal" onClose={()=>setPassOpen(false)}><GuestPass notify={notify} onQr={(url,title)=>{setPassOpen(false);setQr({url,title});}}/></Modal>}

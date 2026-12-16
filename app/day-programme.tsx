@@ -2,7 +2,7 @@ import {ArrowDown, CalendarPlus} from 'lucide-react';
 import type {WeddingConfig} from './config';
 import {weddingCalendar} from '../lib/calendar.mjs';
 import {Rings} from './story-ink';
-import {displayProgramme, programmeDate} from '../lib/programme.mjs';
+import {displayProgramme, eventHours, preweddingHours, programmeDate} from '../lib/programme.mjs';
 
 function saveDate(config: WeddingConfig, kind: 'prewedding' | 'wedding') {
   const calendar = weddingCalendar(config, kind);
@@ -19,7 +19,7 @@ function saveDate(config: WeddingConfig, kind: 'prewedding' | 'wedding') {
 type Moment = {title:string; time:string; detail:string};
 function ProgrammeLine({moment}: {moment: Moment}) {
   return <li>
-    {moment.time && <span className="story-moment-time">{moment.time.replaceAll(' — ', ' – ')} h</span>}
+    {moment.time && <span className="story-moment-time">{eventHours(moment.time)}</span>}
     <strong>{moment.title}</strong>
     {moment.detail && <small>{moment.detail}</small>}
   </li>;
@@ -50,8 +50,7 @@ function LocationLink({place, label}: {place:'pre'|'wedding'; label:string}) {
 export function Prewedding({config}: {config: WeddingConfig}) {
   const pre = config.prewedding;
   const eve = programmeDate(pre.date);
-  const hours = pre.startTime && pre.endTime ? pre.startTime+' – '+pre.endTime
-    : pre.startTime ? 'Desde las '+pre.startTime : pre.endTime ? 'Hasta las '+pre.endTime : '';
+  const hours = preweddingHours(pre);
   return <><div className="story-chapter story-eve">
     <div className="story-toast" data-reveal="toast">
       <img src="/assets/papel/brindis.webp" alt="" width="540" height="360" loading="lazy" decoding="async"/>
@@ -60,7 +59,7 @@ export function Prewedding({config}: {config: WeddingConfig}) {
       <p className="story-kicker">{eve ? <time dateTime={pre.date}>{eve.weekday} {eve.day} de {eve.month}</time> : 'Fecha por confirmar'}</p>
       <h2 className="story-heading">La preboda</h2>
       <p className="story-event-place">{pre.venue}</p>
-      <p className="story-event-time">{hours ? hours+' h' : 'Horario por confirmar'}</p>
+      <p className="story-event-time">{hours || 'Horario por confirmar'}</p>
       <EventLinks config={config} eve/>
     </div>
   </div><Rings/></>;
@@ -69,7 +68,7 @@ export function Prewedding({config}: {config: WeddingConfig}) {
 export default function DayProgramme({config}: {config: WeddingConfig}) {
   const moments = displayProgramme(config.timeline) as Moment[];
   const wedding = programmeDate(config.date);
-  const ceremonyTime = moments[0]?.time.replaceAll(' — ', ' – ');
+  const ceremonyTime = eventHours(moments[0]?.time);
   const programme = moments.map((moment,i) => i===0 && ceremonyTime
     ? {...moment, time:'', detail:moment.detail || (moment.title==='El sí, quiero' ? 'La ceremonia' : '')}
     : moment);
@@ -78,8 +77,8 @@ export default function DayProgramme({config}: {config: WeddingConfig}) {
       {wedding && <p className="story-kicker"><time dateTime={config.date}>{wedding.weekday} {wedding.day} de {wedding.month}</time></p>}
       <h2 className="story-heading">La boda</h2>
       <p className="story-event-place">{config.venue}</p>
-      {ceremonyTime && <p className="story-event-time">{ceremonyTime} h</p>}
-      {!config.scheduleConfirmed && <p className="story-time-note">{ceremonyTime ? 'La hora puede variar según el tiempo. La confirmaremos más adelante.' : 'Confirmaremos la hora de la ceremonia más adelante.'}</p>}
+      {ceremonyTime && <p className="story-event-time">{ceremonyTime}</p>}
+      {!config.scheduleConfirmed && <p className="story-time-note">{ceremonyTime ? 'El horario es orientativo. Os avisaremos cuando esté confirmado.' : 'Confirmaremos la hora de la ceremonia más adelante.'}</p>}
       <EventLinks config={config}/>
     </div>
     {programme.length>0 && <div className="story-table-group">

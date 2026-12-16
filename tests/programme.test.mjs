@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {displayProgramme,programmeDate} from '../lib/programme.mjs';
+import {displayProgramme,eventHours,preweddingHours,programmeDate} from '../lib/programme.mjs';
 import {endOfParty,foldCalendarLine,weddingCalendar} from '../lib/calendar.mjs';
 
 test('El programa elimina los avisos repetidos y conserva las indicaciones concretas',()=>{
@@ -22,6 +22,16 @@ test('El calendario divide líneas largas sin cortar acentos o perder enlaces',(
 
 const eve={venue:'El Corral de las Cigüeñas',address:'Cuesta de Aldana, 6',date:'2027-09-17',mapUrl:'https://example.org/pre',startTime:'20:30',endTime:'23:00'};
 const calendarFor=patch=>weddingCalendar({names:'Andrea + Alberto',date:'2027-09-18',venue:'Palacio',prewedding:{...eve,...patch}},'prewedding');
+test('Programa y postales presentan la misma hora sin duplicar la unidad',()=>{
+ for(const range of ['18:30–19:00','18:30 - 19:00 h','18:30 h — 19:00 h.'])assert.equal(eventHours(range),'18:30 – 19:00 h');
+ assert.equal(eventHours('20:30'),'20:30 h');
+ assert.equal(eventHours('Por confirmar'),'Por confirmar');
+ assert.equal(eventHours(null),'');
+ assert.equal(preweddingHours(eve),'20:30 – 23:00 h');
+ assert.equal(preweddingHours({startTime:'20:30'}),'Desde las 20:30 h');
+ assert.equal(preweddingHours({endTime:'01:00'}),'Hasta las 01:00 h');
+ assert.equal(preweddingHours({}),'');
+});
 test('Dos citas independientes con el horario de Cáceres y la ruta de cada evento',()=>{
  const pre=calendarFor({}).replace(/\r\n /g,'');
  for(const field of ['UID:prewedding-20270917@', 'DTSTART:20270917T183000Z','DTEND:20270917T210000Z','SUMMARY:Preboda de Andrea + Alberto','El Corral de las Cigüeñas','Cuesta de Aldana\\, 6',eve.mapUrl])assert.ok(pre.includes(field),field);

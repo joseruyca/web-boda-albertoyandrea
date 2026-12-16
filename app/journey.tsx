@@ -5,6 +5,7 @@ import {madridMidnight, weddingPhase, type WeddingConfig, type WeddingPhase} fro
 import {programmeDate} from '../lib/programme.mjs';
 import {endOfParty} from '../lib/calendar.mjs';
 import {CoupleInk} from './story-ink';
+import {Caceres} from './caceres';
 import {Garland, type Chapter} from './story-chapters';
 
 type Destination = Exclude<Chapter,'invitation'>;
@@ -69,15 +70,16 @@ export default function Journey({config, phase, guest, group, responded, onGo}: 
   const destination = phase === 'after' || phase === 'party' ? 'gallery' : phase === 'during' && responded ? 'day' : 'rsvp';
   const action = phase === 'party' ? 'Abrir el álbum' : destination === 'gallery' ? 'Ver los recuerdos' : destination === 'day' ? 'El programa de hoy' : responded ? 'Ver mi respuesta' : 'Confirmar asistencia';
   const [first, second] = config.names.split('+').map(name => name.trim());
-  const [year, month, day] = config.date.split('-');
+  const [, month, day] = config.date.split('-');
   const date = programmeDate(config.date);
   return <div className="story-hero">
     <div className="story-hero-inner">
       <header className="story-hero-heading" data-reveal="title">
-        <p className="story-kicker">Cáceres <span>·</span> {year}</p>
+        <p className="story-kicker">Cáceres</p>
         <h1>{first}{second && <>{' '}<span><i>&amp;</i>{'\u00a0'}{second}</span></>}</h1>
       </header>
-      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios se abrazan de espaldas en un banco. Dos tarjetas en el respaldo indican el día y el mes de la boda.">
+      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios se abrazan de espaldas en un banco frente a Cáceres. Dos tarjetas en el respaldo indican el día y el mes de la boda.">
+        <Caceres/>
         <img src="/assets/papel/novios.webp?v=banco" width="900" height="900" alt="" fetchPriority="high"/>
         <span className="story-card-day" aria-hidden="true"><b>{day}</b></span>
         <span className="story-card-month" aria-hidden="true"><b>{month}</b></span>
@@ -107,7 +109,8 @@ export function Farewell({config, phase, onTop}: {config: WeddingConfig; phase: 
       {counting && <Countdown until={midnight}/>}
     </div>}
     <div className="story-signoff" data-reveal="heart">
-      <img src="/assets/papel/despedida.webp?v=bulldog-blanco" alt="Los novios se despiden en un descapotable. Su bulldog francés blanco viaja en el asiento trasero." loading="lazy" decoding="async" width="880" height="880"/>
+      <Caceres night/>
+      <img src="/assets/papel/despedida.webp?v=bulldog-blanco" alt="Cae la noche en Cáceres y los novios se despiden en un descapotable. Su bulldog francés blanco viaja en el asiento trasero." loading="lazy" decoding="async" width="880" height="880"/>
       <CoupleInk scene="car"/>
       <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>
