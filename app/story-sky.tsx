@@ -1,8 +1,6 @@
-/** Day and night share the same skyline and the same landmarks. */
-export function Caceres({night=false}:{night?:boolean}) {
-  return <span aria-hidden="true" className={'skyline '+(night?'skyline-evening':'skyline-day')}>
+export function StorySky({night=false}:{night?:boolean}) {
+  return <span aria-hidden="true" className={'story-sky '+(night?'story-sky-evening':'story-sky-day')}>
     <span className="sky-disc"/>
-    <img className="sky-town" src="/assets/papel/caceres.webp" alt="" width="2172" height="724" decoding="async" loading={night?'lazy':'eager'}/>
     {!night ? <svg className="sky-birds" viewBox="0 0 98 66" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       <path d="M7 26Q15 23 22 30Q25 20 34 19M41 12Q47 11 50 16Q53 10 59 10M57 42Q70 39 77 48Q82 39 93 39" strokeWidth="2.1"/>
     </svg> : <svg className="sky-stars" viewBox="0 0 500 244" fill="currentColor">

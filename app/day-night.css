@@ -1,9 +1,8 @@
-/* One drawing of Cáceres, twice in the story. Keep both landscapes outside
-   the square used to position the day cards and the handwritten signature. */
+/* The sky sits behind the couple without changing the position of the cards or signature. */
 .story-hero,.story-night { overflow:clip; }
 .story-hero { background:linear-gradient(180deg,#eff5f47a,transparent 71%); }
 .story-cover-picture,.story-signoff { isolation:isolate; }
-.skyline {
+.story-sky {
   display:block;
   position:absolute;
   z-index:-1;
@@ -15,13 +14,12 @@
   pointer-events:none;
   user-select:none;
 }
-.skyline::before {
+.story-sky::before {
   content:'';
   position:absolute;
   inset:-1% 0 -12%;
   background:radial-gradient(ellipse at 50% 63%,#c9e2e480,#d4e6e658 39%,transparent 69%);
 }
-.sky-town { position:absolute; inset:auto 0 0; width:100%; height:auto; display:block; opacity:.83; }
 .sky-disc {
   display:block;
   position:absolute;
@@ -147,10 +145,9 @@
 .story-night .story-count span { color:#e4ece5; }
 .story-night .story-next { text-decoration-color:#b4c6b6; }
 .story-main .story-night .story-next:hover { color:#f4d99b; }
-.skyline-evening { bottom:40%; width:175%; }
-.skyline-evening::before { background:radial-gradient(ellipse closest-side at 50% 63%,#fff0c33d,#dbdb9c14 77%,transparent); }
-.skyline-evening .sky-town { opacity:.9; filter:brightness(.91) saturate(.8); }
-.skyline-evening .sky-disc { right:17%; width:14%; bottom:49%; opacity:1; background:#fff1c0; box-shadow:0 0 22px 4px #ffecad45; }
+.story-sky-evening { bottom:40%; width:175%; }
+.story-sky-evening::before { background:radial-gradient(ellipse closest-side at 50% 63%,#fff0c33d,#dbdb9c14 77%,transparent); }
+.story-sky-evening .sky-disc { right:17%; width:14%; bottom:49%; opacity:1; background:#fff1c0; box-shadow:0 0 22px 4px #ffecad45; }
 .sky-stars { position:absolute;inset:0; width:100%; color:#fff1c1; }
 .story-night .story-thanks { color:#eff3ef; }
 @media (min-width:761px) and (max-width:940px) {
@@ -175,7 +172,7 @@
   }
   .story-hero-heading h1 { font-size:clamp(38px,11.3vw,55px); margin-top:7px; }
   .story-hero .story-cover-picture { width:min(60vw,30svh,275px); margin:clamp(14px,2.7svh,24px) auto 10px; }
-  .story-hero .skyline { width:min(98vw,180%); bottom:42%; }
+  .story-hero .story-sky { width:min(98vw,180%); bottom:42%; }
   .story-main .story-greeting .story-announcement { margin:9px auto 4px; font-size:clamp(28px,7vw,35px); }
   .story-hero-actions { margin-top:15px; }
   .story-main .story-hero-actions .story-action { padding-inline:16px; }
@@ -191,7 +188,7 @@
   .story-place-actions { gap:0 12px; }
   .story-place-actions .story-action,.story-place-actions .story-next { font-size:13px; }
   .story-night .story-signoff { width:min(60vw,36svh,290px); margin-block:clamp(54px,14vw,76px) 22px; }
-  .story-night .skyline { width:min(98vw,182%); }
+  .story-night .story-sky { width:min(98vw,182%); }
   .story-night .story-farewell { padding-block:16px 38px; }
 }
 @media(max-width:365px) {
@@ -227,12 +224,10 @@
   .story-main .story-hero-actions :is(.story-action,.story-next) { font-size:13px; gap:5px; }
 }
 @media(prefers-reduced-motion:no-preference) {
-  .is-revealed .skyline .sky-town { animation:town-arrive 1.15s var(--story-ease) backwards; }
   .is-revealed .sky-disc { animation:light-arrive 1.6s .15s var(--story-ease) backwards; }
   .is-revealed .sky-birds { animation:birds-arrive 1.4s .35s ease-out backwards; }
   .is-revealed .sky-stars { animation:stars-arrive 1.45s .7s ease-out backwards; }
   .is-revealed .place-postmark { animation:mark-arrive .48s .65s ease-out backwards; }
-  @keyframes town-arrive { from { opacity:0;transform:translateY(8%); } }
   @keyframes light-arrive { from { opacity:0;transform:translateY(46%); } }
   @keyframes birds-arrive { from { opacity:0;transform:translate(-18%,20%); } }
   @keyframes stars-arrive { from { opacity:0; } }

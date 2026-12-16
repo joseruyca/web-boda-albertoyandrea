@@ -5,7 +5,7 @@ import {madridMidnight, weddingPhase, type WeddingConfig, type WeddingPhase} fro
 import {programmeDate} from '../lib/programme.mjs';
 import {endOfParty} from '../lib/calendar.mjs';
 import {CoupleInk} from './story-ink';
-import {Caceres} from './caceres';
+import {StorySky} from './story-sky';
 import {Garland, type Chapter} from './story-chapters';
 
 type Destination = Exclude<Chapter,'invitation'>;
@@ -78,8 +78,8 @@ export default function Journey({config, phase, guest, group, responded, onGo}: 
         <p className="story-kicker">Cáceres</p>
         <h1>{first}{second && <>{' '}<span><i>&amp;</i>{'\u00a0'}{second}</span></>}</h1>
       </header>
-      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios se abrazan de espaldas en un banco frente a Cáceres. Dos tarjetas en el respaldo indican el día y el mes de la boda.">
-        <Caceres/>
+      <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios se abrazan en un banco, bajo el sol. Dos tarjetas en el respaldo indican el día y el mes de la boda.">
+        <StorySky/>
         <img src="/assets/papel/novios.webp?v=banco" width="900" height="900" alt="" fetchPriority="high"/>
         <span className="story-card-day" aria-hidden="true"><b>{day}</b></span>
         <span className="story-card-month" aria-hidden="true"><b>{month}</b></span>
@@ -109,8 +109,8 @@ export function Farewell({config, phase, onTop}: {config: WeddingConfig; phase: 
       {counting && <Countdown until={midnight}/>}
     </div>}
     <div className="story-signoff" data-reveal="heart">
-      <Caceres night/>
-      <img src="/assets/papel/despedida.webp?v=bulldog-blanco" alt="Cae la noche en Cáceres y los novios se despiden en un descapotable. Su bulldog francés blanco viaja en el asiento trasero." loading="lazy" decoding="async" width="880" height="880"/>
+      <StorySky night/>
+      <img src="/assets/papel/despedida.webp?v=bulldog-blanco" alt="Bajo la luna y las estrellas, los novios se despiden en un descapotable. Su bulldog francés blanco viaja en el asiento trasero." loading="lazy" decoding="async" width="880" height="880"/>
       <CoupleInk scene="car"/>
       <p className="story-signature">Con cariño,<br/><span>{config.names.replace('+','&')}</span></p>
     </div>
