@@ -52,7 +52,7 @@ export default function Venue({config,notify}: {config: WeddingConfig;notify:Not
   ];
   return <div className="story-places"><div className="story-chapter">
     <header className="story-center-head" data-reveal="title">
-      <p className="story-kicker">Cáceres</p><h2 className="story-heading">Cómo llegar</h2>
+      <h2 className="story-heading">Cómo llegar</h2>
     </header>
     <div className="story-places-grid">{places.map(place => {
       const date = programmeDate(place.date);

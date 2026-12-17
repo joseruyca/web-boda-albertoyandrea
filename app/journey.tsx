@@ -75,7 +75,6 @@ export default function Journey({config, phase, guest, group, responded, onGo}: 
   return <div className="story-hero">
     <div className="story-hero-inner">
       <header className="story-hero-heading" data-reveal="title">
-        <p className="story-kicker">Cáceres</p>
         <h1>{first}{second && <>{' '}<span><i>&amp;</i>{'\u00a0'}{second}</span></>}</h1>
       </header>
       <figure className="story-cover-picture" data-reveal="art" role="img" aria-label="Los novios se abrazan en un banco, bajo el sol. Dos tarjetas en el respaldo indican el día y el mes de la boda.">

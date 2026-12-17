@@ -58,7 +58,7 @@
 }
 .story-chapter { max-width: 62rem; margin-inline: auto; padding: clamp(46px,5.5vw,76px) clamp(20px,4vw,50px); }
 .story-center-head { text-align: center; margin: 0 0 clamp(24px,3vw,34px); }
-.story-center-head .story-kicker,.story-programme-copy .story-kicker { margin-bottom: 8px; }
+.story-programme-copy .story-kicker { margin-bottom: 8px; }
 
 /* The two numbers are centred on the cards pinned to the back of the bench. */
 .story-hero { position: relative; }
